@@ -4,6 +4,11 @@ Copy-ready starting points for the 3D-enabled CLI; see [basics](scene3d-basics.m
 for clocks, coordinates and renderer tradeoffs, and [properties](scene3d-properties.md)
 for valid animation addresses. Use `tsrct project schema` for your installed build.
 
+To sculpt a head, a face or a character bust, start from
+[recipe 24](#24-sculpt-a-stylized-head-from-a-blockout) at its beginning: place the
+features on its landmark table, apply its blockout and large-form batches before
+any stroke of your own, then adapt its feature batches.
+
 ## Start each recipe in a fresh scene
 
 Save this batch as `base.json`; it creates a camera and above-front sun, but no geometry.
@@ -200,6 +205,8 @@ Give an unrigged humanoid a skeleton, then raise its right hand to its heart and
 Do not write your own skinning or baked-animation generator: rigging and IK are built in.
 This starts after `base.json` from a static body standing at the origin, facing glTF +Z,
 one mesh on node `Body`.
+For a body modeled as an editable Mesh3D, follow [Mesh3D rigging](scene3d-rigging.md)
+instead: it rigs the mesh with an Armature3D and reaches with the same IK.
 
 ```sh
 tsrct project import-asset --project scene.tsrct --file body.glb \
@@ -241,7 +248,10 @@ result as a new `assetId` and the frozen model swap, which `project apply` packa
 applies together. `recipeFile` is relative to the current directory.
 
 - The biped template fits named joints (`hips`, `spine` … `spine.002`, `neck`, `head`,
-  `upper_arm.R`, `forearm.R`, `hand.R`, `thigh.R` …) to landmarks.
+  `upper_arm.R`, `forearm.R`, `hand.R`, `thigh.R` …) to landmarks, and per forearm a
+  twist joint (`forearm_twist.R`) along its wrist half that shares its skin, as Rigify
+  splits the forearm; a hand turned about its bone pinches the wrist unless that joint
+  turns with it (a joint `copyRotation` of the hand's Y in `restLocal` spaces).
 - Landmarks are model-space metres, as the import report gives them (+Y up, the
   character's left at +X), at each pivot inside the mesh. `toe.L`/`toe.R` are optional,
   as a pair.
@@ -250,10 +260,11 @@ applies together. `recipeFile` is relative to the current directory.
   on a straight line along the finger, on both sides: `thumb.L` and `thumb_tip.L`,
   `index.L` and `index_tip.L`, likewise `middle`, `ring`, `pinky`. Each gives three
   joints under the hand (`thumb.01.L` … `thumb.03.L`, `f_index.01.L` …
-  `f_pinky.03.L`) at 0, 0.45 and 0.75 of the way to the tip. With two fingers other
-  than the thumb (or the thumb and one other), the hand has a palm: its +X runs across
-  the palm, and a positive `rotationX` curls the hand, each finger and the thumb toward
-  the palm; without a palm they bend in the arm's plane. `jaw` (where the jaw pivots)
+  `f_pinky.03.L`) at 0, 0.45 and 0.75 of the way to the tip. The hand's +X runs across
+  the palm (+Z out of it), and a positive `rotationX` curls the hand, each finger and
+  the thumb toward the palm. Two fingers other than the thumb (or the thumb and one
+  other) place the palm; without them it is taken to lie across the arm in the
+  character's frontal plane: down on a T-posed arm, toward the body on an A-posed one. `jaw` (where the jaw pivots)
   with `chin` gives a `jaw` that a positive `rotationX` opens, and `eye.L`/`eye.R` (eye
   centers) give eye joints looking forward; both hang from `head`. `"spineCount": 4` in
   `template` sets the spine joints (default 3; a quadruped also takes `neckCount`,
@@ -269,7 +280,8 @@ applies together. `recipeFile` is relative to the current directory.
 The prepare output's `report` holds the rigged asset's `model` and `importManifest`,
 as `import-asset` prints them. The direct `rig` and `normalization` fields also
 appear on that report. `rig.joints` gives each joint's glTF `node` index (here
-`upper_arm.R` 12, `forearm.R` 13, `hand.R` 14), and every `rig.weights[].joints`
+`upper_arm.R` 13, `forearm.R` 14, `hand.R` 15: each forearm's twist joint follows its
+hand, so `forearm_twist.L` comes before the right arm), and every `rig.weights[].joints`
 entry should be `converged` with no `fallback` pieces. The legacy
 `report.report.rig` and `report.report.normalization` paths remain equal aliases.
 Use `query-pose`'s `nodes[].worldAxes.{x,y,z}` for the positive authored local
@@ -282,8 +294,8 @@ Save the reach as `ik.json`; its target and pole name the chest joint `spine.002
 
 ```json
 [
-  {"type":"addFxScene3DModelConstraint","compositionId":"main","layerId":1,"itemId":20,"constraint":{"type":"twoBoneIk","id":30,"tip":14,"influence":0,"target":{"id":31,"target":{"type":"modelNode","model":20,"node":"SPINE_002_KEY"},"offset":[0,5,-42],"offsetSpace":"target"},"pole":{"id":32,"target":{"type":"modelNode","model":20,"node":"SPINE_002_KEY"},"offset":[-100,50,-20],"offsetSpace":"target"}}},
-  {"type":"addFxScene3DModelConstraint","compositionId":"main","layerId":1,"itemId":20,"constraint":{"type":"transform","node":14,"operation":{"type":"copyRotation","id":33,"target":{"id":34,"target":{"type":"modelNode","model":20,"node":"SPINE_002_KEY"},"offset":[0,0,0],"offsetSpace":"world"},"ownerSpace":"world","targetSpace":"world","rotationOffset":[0,0,-90],"influence":0}}},
+  {"type":"addFxScene3DModelConstraint","compositionId":"main","layerId":1,"itemId":20,"constraint":{"type":"twoBoneIk","id":30,"tip":15,"influence":0,"target":{"id":31,"target":{"type":"modelNode","model":20,"node":"SPINE_002_KEY"},"offset":[0,5,-42],"offsetSpace":"target"},"pole":{"id":32,"target":{"type":"modelNode","model":20,"node":"SPINE_002_KEY"},"offset":[-100,50,-20],"offsetSpace":"target"}}},
+  {"type":"addFxScene3DModelConstraint","compositionId":"main","layerId":1,"itemId":20,"constraint":{"type":"transform","node":15,"operation":{"type":"copyRotation","id":33,"target":{"id":34,"target":{"type":"modelNode","model":20,"node":"SPINE_002_KEY"},"offset":[0,0,0],"offsetSpace":"world"},"ownerSpace":"world","targetSpace":"world","rotationOffset":[0,0,-90],"influence":0}}},
   {"type":"setFxAnimator","compositionId":"main","target":{"type":"styleProperty","layerId":1,"itemId":30,"propertyName":"influence"},"animator":{"type":"keyframes","enabled":true,"keyframes":[{"id":"reach-rest","layerTime":0,"value":{"type":"float","value":0},"easing":{"type":"linear"}},{"id":"reach-in","layerTime":1000,"value":{"type":"float","value":1},"easing":{"type":"cubicBezier","x1":0.42,"y1":0,"x2":0.58,"y2":1}},{"id":"reach-hold","layerTime":1800,"value":{"type":"float","value":1},"easing":{"type":"linear"}},{"id":"reach-out","layerTime":2800,"value":{"type":"float","value":0},"easing":{"type":"cubicBezier","x1":0.42,"y1":0,"x2":0.58,"y2":1}}]},"dependencies":[],"layerRefBindings":[]}
 ]
 ```
@@ -305,15 +317,20 @@ for morph controls. Existing clip bindings and blend masks use
 `setFxScene3DModelClip` and `setFxScene3DModelBlendMask`; key numeric controls
 with the ordinary property animator. Entries have indices, not independent ids.
 
-Fill in the joint's key, the `importManifest` node entity labelled `spine.002`:
+Fill in the joint's key, the `importManifest` node entity labelled `spine.002`, and the
+hand's node index from `rig.joints`:
 
 ```sh
 python3 - <<'PY'
 import json
-manifest = json.load(open('rig-report.json'))['report']['importManifest']
+report = json.load(open('rig-report.json'))['report']
+manifest = report['importManifest']
+hand = next(joint['node'] for joint in report['rig']['joints'] if joint['name'] == 'hand.R')
 key = next(entity['key'] for entity in manifest['entities']
            if entity['kind'] == 'node' and entity['label'] == 'spine.002')
 actions = json.load(open('ik.json'))
+actions[0]['constraint']['tip'] = hand
+actions[1]['constraint']['node'] = hand
 for binding in ('target', 'pole'):
     actions[0]['constraint'][binding]['target']['node'] = key
 actions[1]['constraint']['operation']['target']['target']['node'] = key
@@ -582,20 +599,28 @@ Start after `base.json` on the 640×480 canvas described above; save as `glass.j
 [
   {"type":"setFxScene3DWorld","compositionId":"main","layerId":1,"world":{"id":2,"background":{"type":"color","color":[0.08,0.08,0.08,1]},"light":{"source":{"type":"color","color":[1,1,1,1]},"intensity":0.35,"integration":"sampled"}}},
   {"type":"addFxScene3DFragment","compositionId":"main","layerId":1,"data":[{"type":"mesh","id":105,"name":"Glass geometry","geometry":{"type":"sphere","radius":120},"regions":[{"key":"primary","name":"Primary"},{"key":"side","name":"Side"}]},{"type":"mesh","id":106,"name":"Backdrop geometry","geometry":{"type":"plane","size":[1000,700]},"regions":[{"key":"primary","name":"Primary"},{"key":"side","name":"Side"}]},{"type":"mesh","id":107,"name":"Ground geometry","geometry":{"type":"box","size":[1000,20,900]},"regions":[{"key":"primary","name":"Primary"},{"key":"side","name":"Side"}]}],"items":[{"type":"Mesh3D","id":5,"parentId":null,"name":"Glass","dataId":105,"packing":"whole","transform":{"position":[0,0,0]},"materialSlots":[{"id":160,"name":"Clear glass","binding":{"id":161,"transmissionMedium":{"type":"volume"},"volumeMode":"solid","inputs":{"baseColor":{"type":"constant","value":[1,1,1]},"metallic":{"type":"constant","value":0},"roughness":{"type":"constant","value":0.02},"transmission":{"type":"constant","value":1},"ior":{"type":"constant","value":1.5},"thickness":{"type":"constant","value":0},"attenuationColor":{"type":"constant","value":[1,1,1]},"attenuationDistance":{"type":"constant","value":1}}}}],"regionSlots":[{"region":"primary","slotId":160},{"region":"side","slotId":160}]},{"type":"Mesh3D","id":6,"parentId":null,"name":"Checker backdrop","dataId":106,"packing":"whole","transform":{"position":[0,0,240]},"materialSlots":[{"id":162,"name":"Checker","binding":{"id":163,"unlit":true,"doubleSided":true,"inputs":{"baseColor":{"type":"texture","factor":[1,1,1],"sample":{"texture":{"source":{"type":"procedural","texture":{"size":[512,512],"generator":{"type":"checker","cellSize":[0.125,0.125],"offset":[0,0]}}}},"interpretation":{"type":"color"},"selection":{"type":"rgb"}}},"roughness":{"type":"constant","value":1}}}}],"regionSlots":[{"region":"primary","slotId":162},{"region":"side","slotId":162}]},{"type":"Mesh3D","id":7,"parentId":null,"name":"Ground","dataId":107,"packing":"whole","transform":{"position":[0,130,0]},"materialSlots":[{"id":164,"name":"Ground","binding":{"id":165,"inputs":{"baseColor":{"type":"constant","value":[0.3,0.3,0.3]},"roughness":{"type":"constant","value":0.3}}}}],"regionSlots":[{"region":"primary","slotId":164},{"region":"side","slotId":164}]}]},
-  {"type":"makeFxScene3DMeshEditable","compositionId":"main","layerId":1,"itemId":5,"newDataId":200}
+  {"type":"makeFxScene3DMeshEditable","compositionId":"main","layerId":1,"itemId":5,"newDataId":200},
+  {"type":"updateFxScene3DLight","compositionId":"main","layerId":1,"itemId":4,"changes":{"castsShadows":true}}
 ]
 ```
 
 ```sh
 tsrct project apply --project scene.tsrct --actions glass.json &&
-  tsrct preview --project scene.tsrct --time 1 --output glass.png --renderer path-tracer --samples 16
+  tsrct preview --project scene.tsrct --time 1 --output glass.png --renderer path-tracer --samples 16 --caustics
 ```
 
 Check a crisp, strongly warped checker inside the sphere, reflective rim and ground
 contact. This is a solid glass test object, not a hollow bottle or a glass of water.
+`--caustics` adds the bright spot of sunlight that the sphere focuses onto the
+ground in or beside its shadow. The last action turns on the base sun's shadows:
+a light without `castsShadows` sends no caustic photons and casts no shadow.
 The checker is inside Scene3D so rays can refract it; its unlit, double-sided finish
 keeps the contrast readable. Keep the base sun: it supplies sharp highlights, while
 the sampled white world fills reflections and the ground.
+The checker's `cellSize` is in mapped UV units, where one texture tile runs 0..1, not
+pixels: `[0.125,0.125]` gives 8×8 cells, and a cell larger than the tile, such as
+`[64,64]`, paints the whole surface one flat colour. `size` is the generated texture's
+resolution in pixels.
 
 - `transmission:1` removes the diffuse share; `metallic:0` keeps dielectric transmission.
   White `baseColor` and `attenuationColor` keep the glass neutral rather than gray or tinted.
@@ -630,6 +655,254 @@ tsrct project apply --project scene.tsrct --actions recipe.json
 tsrct preview --project scene.tsrct --time 1 --output check.png
 ```
 
-Check the apply report before trusting the image; with `set -e` (or `&&`), a failed
-apply prevents the preview from running. Inspect stored values with `project inspect`;
-it shows the saved document, not evaluated poses, so judge results from renders.
+Check the apply result before trusting the image; with `set -e` (or `&&`), a failed
+apply prevents the preview from running. Its `changes` lists what the batch added,
+removed and edited, with the edited values. Neither it nor `project inspect` shows
+evaluated poses, so judge results from renders.
+
+## 23. Automatic UVs for texture painting
+
+Give an editable Mesh3D (here item 5) a packed, low-distortion UV layout in one
+call, check it with the dry run's numbers, and adjust only what they flag.
+
+```sh
+#!/bin/sh
+set -eu
+cat > uv.json <<'JSON'
+[{"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":5,"dataEditMode":"shared","operation":{"type":"autoUnwrapUvs"}}]
+JSON
+tsrct project apply --project scene.tsrct --actions uv.json --dry-run > uv-dry-run.json
+tsrct project apply --project scene.tsrct --actions uv.json
+tsrct evaluate --project scene.tsrct --report scene3d.topology > topology.json
+```
+
+`autoUnwrapUvs` keeps existing seams and charts the parts no seam shapes
+(closed parts, and open parts without any seam) along Smart UV Project charts;
+on a mesh without seams that is Blender's Smart UV Project, Seams from Islands
+chain (`"seams":"smart"` replaces the seams everywhere). It unwraps with
+`angleBased` and `fillHoles`, and packs exact shapes with any rotation and
+`padding` 0.004 (about 4 texels at 1024). Read `meshEdits[].uv` in the dry run
+(`before`, `after`, `seamsAdded`, `unwrap.fallbacks`, `pack.rotations`) and
+the dry run's `warnings`: they name, by lowest face, every island that fell
+back, folds (flipped faces) or overlaps itself or another island. Dry-run
+every unwrap; `project apply` prints the same lines in its `warnings`, so
+read them there too when a batch unwraps without a dry run.
+
+| `after` reads | Then |
+| --- | --- |
+| `overlappingIslands` 0, `outOfBounds` 0, `minGap` at least the padding | The layout is safe to paint. |
+| A warning names islands with faces "with no area in 3D" (the island's `degenerateFaces`) | Those faces are degenerate (the topology report lists them as `degenerate` `faceDiagnostics`); an applied `bevel` can leave them, in Blender too. No seam or `angleLimit` lays them out. Run `mergeByDistance` (a small `distance`, such as 0.01) and `dissolveDegenerate` on the mesh, then unwrap again. Better: after applying a bevel, check the topology report for `degenerate` faces and dissolve them before the first unwrap. |
+| `flippedFaces` or `selfOverlappingIslands` above 0 | Check the mesh first: a folded face (on a retopologized mesh, from before the current `retopologize`) overlaps whatever the unwrap does; retopologize again or fix it. Otherwise add seams across the named islands (`markSeams`) or use `"method":"minimumStretch"`. On hard-surface meshes (a beveled, subdivided can) Smart UV Project charts can have a narrow notch at rounded corners whose sides overlap once flattened, in Blender too; a lower `angleLimit` rarely removes it, a seam across the notch does. |
+| `unwrap.fallbacks` lists islands | Those islands were laid out conformally; check them for folded or degenerate faces as above. |
+| `stretch.mean` above about 1.05, or `areaDistortion.mean` above about 1.2 | `"method":"minimumStretch"` evens texel size (angles bend more). Lowering `angleLimit` gives flatter charts but many more islands, each a visible seam in baked maps: on a sculpted 3,120-quad head the default gave 17 islands, 50 gave 42, and 15 gave 318. Stay at 50 or above on organic meshes. |
+| `islands` far more than wanted | Raise `angleLimit` (fewer, more curved charts), or mark your own seams and keep them. |
+| `coverage` low | Lower `pack.padding`; keep `shape` `exact` and `rotate` `any`. |
+| Text or directional detail must stay upright | `"pack":{"rotate":"none"}`. `cardinal` and `any` may turn an island sideways or upside down; `pack.rotations` lists each turn. Turning an island back with `transformUvIslands` restores its orientation but can make it overlap its neighbors or leave the square, so pack with `none` instead. |
+| Several meshes must share one texel density | Give each the same `"pixelsPerUv"`; `PackDoesNotFit` means choose a larger value or another `pack.tile`. |
+
+Then render with a checker or grid texture on `baseColor` to confirm visually.
+
+## 24. Sculpt a stylized head from a blockout
+
+Sculpt a recognisable cartoon head (brows, eyes with lids, nose, lips, chin,
+cheeks and ears) from a sphere the way a Blender artist would: block out the
+proportions first, place features on fixed landmarks, work from large forms to
+small ones, and judge each batch in clay views. Apply the four batches in order
+after `base.json`, rendering the clay check after each. For a low-poly mesh to
+bake or animate, then build the
+[copy with eye and mouth openings](#low-poly-copy-with-eye-and-mouth-openings).
+
+All coordinates are mesh-local pixels: the head is 200 tall, Y points down
+(top at -100, chin near +95) and the face looks toward -Z. These are the
+landmarks every later stroke uses; change the head and you move them together:
+
+| Landmark | Y | Placement |
+| --- | --- | --- |
+| Brow ridge | -14 | an arc over each eye |
+| Eye line | 8 | at about half the head's height; eye centres at X = ±30, one eye width apart |
+| Ears | -8 to 38 | between the brow and the nose base, behind the jaw's middle (Z around +10) |
+| Nose base | 40 | 40% of the way from the eye line to the chin |
+| Mouth line | 60 | about 42% of the way from the nose base to the chin |
+| Chin | 88 | |
+
+**Blockout.** Make the sphere editable, then turn it into an egg (narrower
+than tall, shallower than wide). 256 × 192 segments give edges about 2.5 px
+long, fine enough for a 4 px brush; the mesh adds about 9 MB to the project
+(the dry run reports `storedBytes`).
+
+```json
+[
+  {"type":"addFxScene3DFragment","compositionId":"main","layerId":1,"data":[{"type":"mesh","id":100,"name":"Head","geometry":{"type":"sphere","radius":100,"segments":256,"rings":192},"regions":[{"key":"primary","name":"Primary"},{"key":"side","name":"Side"}]}],"items":[{"type":"Mesh3D","id":5,"parentId":null,"name":"Head","dataId":100,"packing":"whole","transform":{"position":[0,0,0]},"materialSlots":[{"id":150,"name":"Clay","binding":{"id":151,"inputs":{"baseColor":{"type":"constant","value":[0.8,0.62,0.52]},"roughness":{"type":"constant","value":0.6}}}}],"regionSlots":[{"region":"primary","slotId":150},{"region":"side","slotId":150}]}]},
+  {"type":"makeFxScene3DMeshEditable","compositionId":"main","layerId":1,"itemId":5,"newDataId":200},
+  {"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":5,"dataEditMode":"shared","operation":{"type":"scale","factor":[0.82,1,0.92],"pivot":[0,0,0],"selection":{"within":{"type":"all"}}}}
+]
+```
+
+**Large forms.** Narrow the jaw with a proportional scale of the lower head
+(Blender's Proportional Editing, `smooth` falloff), flatten the face plane,
+and push the chin forward and down. Large radii only: a small brush at this
+stage makes lumps that every later stroke has to work around.
+
+```json
+[
+  {"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":5,"dataEditMode":"shared","operation":{"type":"scale","factor":[0.86,1,0.94],"pivot":[0,95,-10],"selection":{"within":{"type":"halfSpace","point":[0,75,0],"normal":[0,1,0]}},"proportional":{"radius":90}}},
+  {"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":5,"dataEditMode":"shared","operation":{"type":"sculpt","samples":[
+    {"brush":"flatten","center":[0,10,-90],"radius":75,"strength":0.6,"direction":[0,0,-1]},
+    {"brush":"grab","center":[0,88,-45],"radius":50,"direction":[0,6,-8]}
+  ]}}
+]
+```
+
+**Features, mirrored.** Both operations use `symmetry` `x`, so every sample is
+placed once, on the +X side. The first digs each eye socket and raises a
+rounded eyeball in it (the second `draw` with a smaller radius), lays a brow
+over it, rounds the cheek, adds a nose wing and a nostril, and lifts the ear
+area. The second adds the upper and lower lids, cuts the lid line with a
+negative `draw`, relaxes it with a `smooth` stroke whose `falloffShape` is
+`surface` (so it does not drag the eyeball across the fold), then draws the
+ear as a C-shaped rim (helix and lobe) opening toward the face, with
+`pressure` tapering its ends, and sinks the bowl inside it.
+
+```json
+[
+  {"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":5,"dataEditMode":"shared","operation":{"type":"sculpt","symmetry":["x"],"samples":[
+    {"brush":"draw","center":[30,8,-83],"radius":24,"strength":-9,"direction":[0,0,-1]},
+    {"brush":"draw","center":[30,8,-76],"radius":16,"strength":8,"direction":[0,0,-1]},
+    {"brush":"draw","radius":9,"strength":2.5,"stroke":{"points":[[12,-12,-88],[30,-16,-86],[48,-10,-80]],"projectToSurface":true}},
+    {"brush":"clay","center":[44,36,-71],"radius":24,"strength":0.4},
+    {"brush":"blob","center":[10,38,-84],"radius":6,"strength":0.4},
+    {"brush":"draw","center":[6,42,-88],"radius":3.5,"strength":-2,"direction":[0,-0.6,0.8]},
+    {"brush":"grab","center":[80,15,10],"radius":24,"direction":[6,0,4]}
+  ]}},
+  {"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":5,"dataEditMode":"shared","operation":{"type":"sculpt","symmetry":["x"],"samples":[
+    {"brush":"draw","radius":6,"strength":2,"stroke":{"points":[[16,3,-82],[30,-4,-84],[44,3,-80]],"projectToSurface":true}},
+    {"brush":"draw","radius":5,"strength":1,"stroke":{"points":[[18,17,-82],[30,21,-83],[42,16,-80]],"projectToSurface":true}},
+    {"brush":"draw","radius":5,"strength":-1,"stroke":{"points":[[17,6,-82],[30,0,-86],[43,6,-80]],"projectToSurface":true}},
+    {"brush":"smooth","radius":5,"strength":0.5,"iterations":2,"falloffShape":"surface","stroke":{"points":[[17,4,-82],[30,-2,-86],[43,4,-80]],"projectToSurface":true}},
+    {"brush":"draw","radius":7,"strength":7,"stroke":{"points":[[100,-6,4],[100,-8,12],[100,0,20],[100,15,23],[100,30,19],[100,38,10],[100,36,4]],"projectToSurface":true,"pressure":[0.4,1,1,1,1,1,0.6]}},
+    {"brush":"draw","center":[88,15,10],"radius":8,"strength":-2},
+    {"brush":"smooth","center":[88,15,12],"radius":24,"strength":0.25,"iterations":2}
+  ]}}
+]
+```
+
+**Centerline features.** Samples that cross X = 0 go in an operation without
+`symmetry`: a dab centred on the mirror plane would apply twice. Pull the nose
+mass forward, draw the bridge and a round tip, build the upper and lower lips
+as two strokes, cut the mouth line between them and add the chin. Finally
+relax each lip with a `surface` `smooth` stroke, which measures along the
+surface and so leaves the other lip across the mouth line alone (with the
+default `sphere` falloff the brush reaches across it).
+
+```json
+[
+  {"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":5,"dataEditMode":"shared","operation":{"type":"sculpt","samples":[
+    {"brush":"grab","center":[0,30,-84.5],"radius":20,"direction":[0,0,-10]},
+    {"brush":"draw","radius":6,"strength":2,"stroke":{"points":[[0,6,-86],[0,30,-94]],"projectToSurface":true}},
+    {"brush":"blob","center":[0,36,-94],"radius":9,"strength":0.5},
+    {"brush":"draw","radius":6,"strength":1.5,"stroke":{"points":[[-20,57,-70],[0,55,-76],[20,57,-70]],"projectToSurface":true}},
+    {"brush":"draw","radius":7,"strength":2,"stroke":{"points":[[-15,65,-69],[0,66,-72],[15,65,-69]],"projectToSurface":true}},
+    {"brush":"draw","radius":4,"strength":-2,"stroke":{"points":[[-22,61,-68],[0,60,-76],[22,61,-68]],"projectToSurface":true}},
+    {"brush":"blob","center":[0,88,-58],"radius":16,"strength":0.4},
+    {"brush":"smooth","radius":6,"strength":0.4,"falloffShape":"surface","stroke":{"points":[[-18,56,-70],[0,55,-77],[18,56,-70]],"projectToSurface":true}},
+    {"brush":"smooth","radius":6,"strength":0.4,"falloffShape":"surface","stroke":{"points":[[-14,65,-70],[0,66,-74],[14,65,-70]],"projectToSurface":true}}
+  ]}}
+]
+```
+
+```sh
+tsrct preview --project scene.tsrct --time 1 --output .tesseract-work/head.png \
+  --clay scene3d:main:1/5
+tsrct preview --project scene.tsrct --time 1 --output .tesseract-work/head-normals.png \
+  --clay scene3d:main:1/5 --views front,side --surface normals
+tsrct evaluate --project scene.tsrct --time-ms 1000 --report scene3d.mesh \
+  --target scene3d:main:1/5
+```
+
+Check in the clay views that the front reads as a face at a glance (eye line
+at the middle, nose and mouth in the lower half, ears level with the eyes and
+nose), that the side shows the brow, nose, lips and chin in profile and an ear
+behind the jaw, and that both halves match. Small hard shadows in clay views
+step along the mesh rows; the `normals` view shows whether a line is really
+jagged. `surfaceIntersections` in `scene3d.mesh` should be empty.
+
+Lessons from building this recipe:
+
+- A line brush only one or two edges wide (here a radius under about 5 px)
+  leaves a fold that steps along the mesh rows, most visibly with `crease`.
+  Use a radius of two or three edges or more, relax the line with a `smooth`
+  stroke, or add detail first (subdivide, or the sample's `dyntopo`).
+- Put stroke points on or just outside the surface and set `projectToSurface`,
+  so the dabs follow the current shape; a path left at an old depth reaches less
+  of the surface.
+- Sockets and eyeballs: dig with a wide negative `draw`, then raise the ball
+  with a narrower positive one. Lips and lids: build each as its own stroke
+  before cutting the line between them.
+- Use `falloffShape: "surface"` (or `automaskTopology` for separate pieces such
+  as a joined eyeball) wherever two surfaces sit close but must move apart:
+  closed lips, lids against the eyeball, the ear against the head.
+- Build the low-poly copy as in
+  [the next section](#low-poly-copy-with-eye-and-mouth-openings), then unwrap it
+  as in [recipe 23](#23-automatic-uvs-for-texture-painting) and bake the
+  sculpt onto it as in the [normal bake](scene3d-normal-bake.md).
+- When you light the finished head, a sun without a size casts sharp wedges
+  of shadow from the nose and brows. They are correct; soften them with the
+  light's size instead of turning shadows off (see
+  [soften hard shadows](scene3d-basics.md#soften-hard-shadows)).
+
+### Low-poly copy with eye and mouth openings
+
+A head that will be baked and animated needs a low-poly mesh with even quads
+and open eyes and mouth, as a Blender artist draws it, so separate eyeballs
+and a mouth bag can sit behind the openings. Cut the openings from a copy of
+the sculpt, then let `retopologize` lay quads over it: with `preserveBoundary`
+the new quads end on each opening's outline, and `symmetry` makes the two
+halves mirror images. The sculpt (item 5) is only read; every edit goes to a
+new Mesh3D, item 6, which starts as a second user of the sculpt's Data 200.
+Its first edit copies that Data (`singleUser`, new Data 300), so the sculpt
+stays the reference. Clearing the copy's UVs first stops `retopologize` from
+turning the quads that would cross the sphere's UV seams into triangles; the
+low mesh gets new UVs later. `deleteFaces` removes the faces inside spheres
+placed on the landmarks: the eyes on the eye line at X = ±30, the mouth on the
+mouth line. Apply this batch after the sculpt batches.
+
+```json
+[
+  {"type":"addFxScene3DLayer","compositionId":"main","layerId":1,"item":{"type":"Mesh3D","id":6,"parentId":null,"name":"Head low","dataId":200,"packing":"whole","transform":{"position":[0,0,0]},"materialSlots":[{"id":160,"name":"Clay","binding":{"id":161,"inputs":{"baseColor":{"type":"constant","value":[0.8,0.62,0.52]},"roughness":{"type":"constant","value":0.6}}}}],"regionSlots":[{"region":"primary","slotId":160},{"region":"side","slotId":160}]}},
+  {"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":6,"dataEditMode":"singleUser","newDataId":300,"operation":{"type":"clearCornerUvs","uvSet":"uv0"}},
+  {"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":6,"dataEditMode":"shared","operation":{"type":"deleteFaces","within":{"type":"union","volumes":[{"type":"sphere","center":[25,8,-82],"radius":12},{"type":"sphere","center":[35,8,-81],"radius":12},{"type":"sphere","center":[-25,8,-82],"radius":12},{"type":"sphere","center":[-35,8,-81],"radius":12},{"type":"sphere","center":[0,61,-75],"radius":14},{"type":"sphere","center":[14,61,-71],"radius":13},{"type":"sphere","center":[-14,61,-71],"radius":13},{"type":"sphere","center":[22,61,-66],"radius":9},{"type":"sphere","center":[-22,61,-66],"radius":9}]}}},
+  {"type":"editFxScene3DMesh","compositionId":"main","layerId":1,"itemId":6,"dataEditMode":"shared","operation":{"type":"retopologize","targetFaces":3000,"preserveBoundary":true,"symmetry":["x"]}}
+]
+```
+
+Check the low mesh, not the sculpt:
+
+```sh
+tsrct preview --project scene.tsrct --time 1 --output .tesseract-work/head-low.png \
+  --clay scene3d:main:1/6 --wireframe
+tsrct evaluate --project scene.tsrct --report scene3d.topology \
+  --report-arg scene3d.topology:reference=5 --target scene3d:main:1/6
+```
+
+In the front tile of the wireframe, the even quads of `retopologize` should
+run up to the two eye openings and the mouth opening without fans. In the
+report, expect 3,003 faces (2 of them not quads), three `boundaryLoops` (32
+vertices around the mouth, 16 around each eye), no `flippedFaces` against the
+sculpt, an empty `facesToFlip` and a reference `distance.max` of about 3.3 px
+(the dry run's `retopology.maxDeviation` is 3.4 px). Count the
+`boundaryLoops`: if two openings touch, they merge into one loop, and an
+opening the cut splits shows up as two; move or resize the spheres until there
+are exactly three.
+
+To adapt the step to another head, move the spheres with its landmarks. To
+add edge loops around an opening, select it by volume instead of by index (for
+example `{"within":{"type":"sphere",...}}`), so the batch keeps working when
+`retopologize` lays out a different number of faces.
+
+Lessons from building this step:
+
+- Cut the openings before `retopologize` and set `preserveBoundary`, rather
+  than cutting the retopologized quads: the cut follows the quads, so its
+  outlines step and an eye can split into two holes that touch at one vertex.
+- Do not hard-code face or vertex indices from `retopologize`'s output: they
+  change whenever its layout does.

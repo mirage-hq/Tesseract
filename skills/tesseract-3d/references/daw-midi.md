@@ -32,6 +32,9 @@ An oscillator instrument (`"type": "oscillator"`) is a subtractive synth with FM
   "feedback", "filterRoute"}`.
   `waveform` is `sine`, `triangle`, `saw`, `square` or `noise`; `level` is 0
   to 1; `unisonVoices` at least 1. Transpositions and detunes may be negative.
+  `noise` ignores pitch, and each of its unison voices plays its own noise
+  across the stereo field: two voices give unrelated noise in each ear, for
+  a wide wind, rain or air bed.
   An oscillator may play a `wavetable` instead of a `waveform` (exactly one
   of the two).
 - `wavetable`: `{"source", "position", "spectralMorph", "phaseWarp"}`, all

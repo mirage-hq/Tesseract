@@ -2,9 +2,9 @@
 
 Automation moves an audio control over time:
 the gain, pan or mute of the master, a track or a source, an effect's
-parameter or bypass, or a property of an EQ band or an instrument, such as a
-filter sweep. Read [daw/mixer](daw-mixer.md) for the controls
-and [daw/midi](daw-midi.md) for ticks and instruments.
+parameter or bypass, a send's level, or a property of an EQ band or an
+instrument, such as a filter sweep. Read [daw/mixer](daw-mixer.md) for the
+controls and [daw/midi](daw-midi.md) for ticks and instruments.
 
 ## Controls
 
@@ -35,11 +35,12 @@ names one of its controls:
   levels. A noise reduction's
   `reductionDb` and `smoothing` are automatable, its `profileDb` is not.
 - `{"type": "item", "itemId": 951, "propertyName": "gainDb"}`: a property of
-  an EQ band in the owner's chain, or of a MIDI track's instrument, by its
-  path from the item:
+  an EQ band in the owner's chain, of one of its sends, or of a MIDI
+  track's instrument, by its path from the item:
   - an EQ band: `frequencyHz`, `gainDb` and `q`, and on a band with
     dynamics `dynamics.thresholdDb`, `.ratio`, `.attackMs`, `.releaseMs`,
     `.kneeDb` and `.rangeDb`;
+  - a send: `levelDb`, from -120 to 120, so a reverb swells in;
   - an oscillator instrument, on its id: `ampEnvelope.attackMs`,
     `.decayMs`, `.sustain` and `.releaseMs`, the same under
     `filterEnvelope`, `filter.cutoffHz`, `.resonance`, `.envelopeOctaves`,

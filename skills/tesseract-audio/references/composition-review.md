@@ -29,4 +29,4 @@ Give facts, not intent.
 
 ## Rounds
 
-Name this panel's folders and checkpoints `composition`, such as `critic-input/composition/` and `Versions/<name>-<request>-composition-round-<n>.json`, so they stay apart from the mix review's. Where the shared review says to deliver, go on to mix that version. Report each round as it describes, and repeat this panel's final scores at delivery.
+Name this panel's folders and checkpoints `composition`, such as `critic-input/composition-<tag>/` and `Versions/<name>-<request>-composition-round-<n>.json`, so they stay apart from the mix review's. Where the shared review says to deliver, go on to mix that version. Report each round as it describes, and repeat this panel's final scores at delivery.

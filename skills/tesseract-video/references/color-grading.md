@@ -528,7 +528,7 @@ saturation of a blue sky only:
 
 Measure the target's HSV hue and saturation first and center the range on them.
 
-Dedicated secondary matte preview is not available in the current engine.
+There is no matte-only preview of a secondary.
 Inspect the selection with this visual diagnostic instead; do not
 promise a matte-only readback.
 Mask references identify masks on the same layer; use mask mode `none` for an

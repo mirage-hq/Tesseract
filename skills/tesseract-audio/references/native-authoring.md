@@ -9,6 +9,21 @@ Read [FX authoring](fx-authoring.md) before changing project structure, and
 [motion](motion.md) before changing animation. These contain working examples;
 look up the installed fields in the document and action schemas.
 
+## Change existing values
+
+To change a value that a layer already has, set it; do not rebuild the layer.
+`setFxPropertyValue` sets a static value at a `target`, not the `property` of
+`setFxPropertyKeyframes`:
+
+```json
+[{"type":"setFxPropertyValue","compositionId":"main","target":{"type":"layerProperty","property":{"layerId":4,"propertyType":"opacity"}},"value":{"type":"float","value":50}}]
+```
+
+A color value is `{"type":"color","value":[r,g,b,a]}`. Effect parameters and
+layer-style properties use `effectParameter` and `styleProperty` targets. Under
+keyframes, it changes only the base value; change the keys instead (see
+[motion](motion.md)).
+
 ## Essential invariants
 
 1. `layers[0]` is topmost. Preserve sibling order when inserting footage behind graphics.
@@ -20,7 +35,7 @@ look up the installed fields in the document and action schemas.
    Layer `activeRange`/`playback` and `sourceRange` are milliseconds. Nested layer ranges are relative to the immediate parent. Moving a clip must not change its selected source moment.
 6. `layerTimeJsCode` reads `input.time.seconds` from the owning layer's start. It must explicitly return a finite scalar/vector/color matching the target. Use stable IDs and declare dependencies. There is no DOM, CSS, or browser timeline.
 7. Group related layers with supported grouping actions. Group effects see precomposed children; a normal layer effect sees only that layer. An Adjustment affects siblings below it. Inspect the schema before constructing a nontrivial feature.
-8. Never reconstruct an unfamiliar document from a minimal template to make one correction: that drops existing layers, animation, and resources. Preserve unknown fields, and re-read the document JSON after action batches so a stale copy cannot undo them.
+8. Never reconstruct an unfamiliar document from a minimal template to make one correction: that drops existing layers, animation, and resources. Preserve unknown fields. Before a JSON edit that follows action batches, read the document JSON again so a stale copy cannot undo them.
 
 ## Footage editing
 
@@ -59,8 +74,10 @@ Check the installed action schema first. For example, if layer 1 in composition
 This creates adjacent windows 0–2s and 2–10s. The original keeps ID 1; the right
 part gets ID 2. `timeMs` is project-absolute milliseconds and must be strictly
 inside the layer window. Use actual confirmed cut times and unused IDs, not
-these example values. Re-inspect after each split: later cuts target the layer
-whose window contains them, and copied effect IDs may change.
+these example values.
+Later cuts target the layer whose window contains them: the apply result's
+`changes` gives both windows. Copied effect IDs may change, so inspect the copy
+before editing its effects.
 
 Video splitting partitions the playback window while retaining the source
 asset, source selection and mapping. Do not reset `inputOffsetMs`, restart the

@@ -3,7 +3,8 @@
 This skill uses the installed Tesseract CLI and its version-matched schemas.
 Instructions describe intent; exact fields come from the installed action schema
 and document schema (editable JSON).
-Print them with `project schema` and `project schema --document`.
+Save them with `project schema` and `project schema --document`, and look up
+fields as [local operation](local-operation.md) describes.
 A successful save is not proof
 that every requested combination renders correctly; inspect the actual result.
 
@@ -12,6 +13,7 @@ that every requested combination renders correctly; inspect the actual result.
 | Footage editing | Imported Video layers; independent source/active ranges, source audio, transform and framing | [native authoring](native-authoring.md), [FX authoring](fx-authoring.md#local-footage) |
 | Compositing | Native text, shapes, groups, media, masks, adjustments, and effects supported by the document schema | [FX authoring](fx-authoring.md) |
 | Motion graphics | Editable keyframe actions, procedural scripts, and coordinated groups | [motion](motion.md), [motion design](motion-design.md) |
+| Motion tracking | 2D point tracking of footage (move, and with two or more points turn and scale); attach a layer to the points, stabilize on them, or keep them centered | [motion tracking](motion.md#motion-tracking) |
 | Type | Local TTF/OTF/TTC import, editable text, paragraph layout and schema-supported text animators | [text](fx-authoring.md#text-with-an-available-font) |
 | Captions | Editable phrase text layers with actual words/timing from supplied or verified material | [bottom captions](fx-authoring.md#bottom-captions) |
 | Color grading | Primary, wheels, curves, Creative LUT (`.cube`), log Input Transform, hue/saturation/luminance selections, opt-in ACES color management (ACEScct grading, ACES 2.0 SDR/HDR output, built-in camera input transforms); measured from rendered frames | [color grading](color-grading.md) |
@@ -60,8 +62,8 @@ that every requested combination renders correctly; inspect the actual result.
   3D transform properties tilt ordinary 2D layers; meshes, imported models,
   rigging and cloth are Scene3D items (see [Scene3D basics](scene3d-basics.md)).
   For path-traced CLI previews and exports, follow [renderer selection](scene3d-basics.md#choose-the-renderer). Browser and iOS playback use raster.
-- No generative video, avatar service, transcription, dedicated dereverberation
-  model, cloud rendering, publishing, or editable Premiere/AE export is bundled.
+- The CLI edits and renders the media you give it. It does not generate footage
+  or avatars, transcribe speech, or remove reverb with a dedicated model.
 - Audio processing is native: insert effects and automation on mixer channels,
   with exact fields in the action schema, including noise reduction against a
   profile `learn-noise` measures and compressors keyed by another track or
@@ -76,8 +78,9 @@ that every requested combination renders correctly; inspect the actual result.
 
 ## Look up only what the edit needs
 
-Save the two schemas locally and search for the specific layer, property, effect,
-or action definition. Preserve existing fields and animation relationships.
+Look up only the specific layer, property, effect, or action definition, as
+[local operation](local-operation.md) describes; never read a whole schema.
+Preserve existing fields and animation relationships.
 Use action batches where the action schema covers the edit, and direct document
 JSON edits otherwise.
 The action schema includes only supported standalone operations; use

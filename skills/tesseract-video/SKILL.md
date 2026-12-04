@@ -63,7 +63,7 @@ the document JSON. The installed schema and actual render are authoritative.
 
 Use [filmstrip review](references/filmstrip-review.md) to inspect and correct visual
 changes. For dialogue cuts and music timing, follow [waveform editing](references/waveform-editing.md).
-Before delivery, export and run the checks in [review and delivery](references/review-and-delivery.md), including playback with audio. Inspect several exported timestamps away from cuts/fades and compare them with the source, checking footage as well as overlays; near a fade, confirm the actual frame timestamps before diagnosing missing footage. Block delivery on unexplained black picture; investigate it, never dismiss it as an HDR viewing artifact.
+Once your previews show nothing left to correct, export and run the checks in [review and delivery](references/review-and-delivery.md), including playback with audio. Inspect several exported timestamps away from cuts/fades and compare them with the source, checking footage as well as overlays; near a fade, confirm the actual frame timestamps before diagnosing missing footage. Block delivery on unexplained black picture; investigate it, never dismiss it as an HDR viewing artifact.
 
 Check the opening and ending, reading time, overlay placement, and source-frame
 continuity. For talking-head cuts, verify eyeline continuity at playback speed.
@@ -81,6 +81,6 @@ Then read and follow the [critic review](references/critic-review.md): two indep
 Hand off as described in [review and delivery](references/review-and-delivery.md#handoff); report actual
 checks, the critics' final scores, and any limitations.
 Use absolute local file links and show the video inline
-when supported. Cloud sync and publishing are not implemented.
+when supported.
 
-If the host cannot execute local commands or access the local GPU/filesystem, explain that this package needs a local execution environment. Do not substitute a hosted service or another rendering engine.
+If the host cannot run `tsrct`, explain that Tesseract needs a local execution environment. Do not recreate the video in another editor or rendering engine.

@@ -20,6 +20,10 @@ schema used when saving, and `generator` identifies the tool that last saved it.
 They are separate version numbers. Saving again can update the schema and tool
 metadata; it does not tell you which tool originally created the project.
 
+A reference or recipe that starts with `<!-- requires tsrct >= X.Y.Z -->` needs
+that CLI release or a later one: an older CLI, including the pinned one, rejects
+its actions or fields. Check `tsrct --version` before following it.
+
 ## Interpret differences
 
 An FX schema difference alone does not prove incompatibility: an added optional

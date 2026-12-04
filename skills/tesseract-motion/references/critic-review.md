@@ -6,7 +6,7 @@ review rounds. This applies to new work and to revisions; each new request from
 the user gets its own rounds. A preview shared only to agree on a direction does
 not need a panel; the result you deliver does. The panel runs once, on the piece
 you deliver: when you build part of a larger piece with another Tesseract skill,
-such as a 3D scene for a motion graphic, that part is reviewed within the larger
+such as a motion graphic for a video, that part is reviewed within the larger
 piece. Skip the panel only when the user explicitly asks you to; then say that the
 result was not reviewed and give no score.
 
@@ -36,7 +36,6 @@ rather than a broken render.
 | Interview, documentary, or event edit | Story editor: structure, continuity, emotional arc |
 | Titles, lower thirds, or overlays on footage | Broadcast designer: legibility over picture, safe areas, timing with the cut |
 | Data animation or diagram | Information designer: accuracy, clarity, honest scales |
-| 3D product shot or scene | Product visualization lead: form, materials, lighting, camera |
 | Song, beat, jingle, or music bed | Mix engineer: balance, low end, dynamics, loudness, translation to small speakers |
 | Podcast or voice mix | Podcast producer: intelligibility, consistent level, noise, loudness |
 | Binaural audio/Spatial Audio | Immersive audio engineer: placement, movement, distance, what stays ahead |
@@ -53,15 +52,16 @@ brief states. Keep the same two roles for every round.
 
 The critics' folders and your review notes go in the working folder.
 That is the project's `.tesseract-work/`.
-For each user request, before its first round, create or empty
-`critic-input/<deliverable>/` there, copy
+Each round gets a new folder, `critic-input/<deliverable>-<tag>/`, where `<tag>`
+is a short random tag you choose, not derived from the round, so nothing from an
+earlier round is there and nothing needs emptying or deleting. Copy
 [critic-instructions.md](critic-instructions.md) into it unchanged (the critics'
 rules, score anchors, and reply form, with no pass mark), and write the brief
 there as `brief.md`; keep review notes and scores out of that folder. Reuse the
-brief unchanged in every round unless the user changes the request; rebuild the
-rest of the evidence from the current version each round, first removing earlier
-views from that folder. Give both critics the same evidence, each file as an
-absolute path, with names that do not reveal a version or round:
+brief unchanged in every round unless the user changes the request; build the
+rest of the evidence from the current version. Give both critics the same
+evidence, each file as an absolute path, with names that do not reveal a version
+or round:
 
 - **The brief:** the user's request in their own words; the audience, channel,
   format, and duration or size; the choices the user fixed (such as music, copy,
@@ -74,7 +74,10 @@ absolute path, with names that do not reveal a version or round:
   labeled as a required or inspiration reference. For a social format,
   name the platform's crop and safe areas. For a revision, give the original
   brief when known and the user's change request, and list the parts the user
-  did not ask to change as fixed.
+  did not ask to change as fixed. List the choices you made yourself, such as
+  a duration, a camera or a palette the user did not give, separately as your
+  proposals, not as fixed requirements: a critic may question them, but a later
+  version that changes them does not break the brief.
 - **The deliverable:** the exported video, the rendered PNGs, or the editor's
   source. Critics see a video through its views, so they need not get the video
   file itself.
@@ -93,6 +96,14 @@ absolute path, with names that do not reveal a version or round:
     whole set to about 20 images; for a long piece, widen the overview spacing
     to stay within that, and favor the opening, the ending, and the riskiest
     cuts.
+  - Motion in moving work: stills do not show how a move feels, so for each
+    key motion (an impact, a settle, a fast move of the camera) add a strip of
+    consecutive frames, every frame for about 8–16 frames. When an image tool
+    is available, also add an onion-skin view: the same frames overlaid at
+    partial opacity in one image, which shows the path and the spacing of the
+    move. Strips that show only motion may come from a faster draft render that
+    has the same motion; give full-size frames at the final settings for
+    finish.
   - An overlay or graphic on longer footage: instead of the whole-piece
     overview, its active window plus a second or two on each side, showing the
     entrance, the hold over the busiest background, and the exit, with a
@@ -159,8 +170,10 @@ E1 <absolute path> — <what it shows>
 Renderer: <tsrct> for <each document>; strip tiles <w>×<h>; flags <render flags, or none>
 ```
 
-`<input>` is the critic-input folder and `<frames>` the critic's own folder in the
-working folder, such as `critic-frames/<deliverable>/art-director/`, both absolute.
+`<input>` is the round's critic-input folder and `<frames>` the critic's own new
+folder for the round in the working folder, such as
+`critic-frames/<deliverable>-<tag>/art-director/` with the round's tag, both
+absolute.
 Name `words.md` only when you wrote it.
 Omit the Renderer line when the work does
 not use the CLI, and its strip tiles when you supplied no strips.
@@ -207,15 +220,21 @@ independently reviewed.
      say what you picked. Put anything only the user can supply, such as new
      footage or approval to change the scope, in the round report as a question,
      and keep fixing the rest.
-   - Re-render, repeat the skill's own checks, and start the next round with
+   - Repeat the skill's own checks of the document, then render the deliverable
+     and run its checks, and start the next round with
      fresh critics, the same roles, and the same brief. Never start a round on
      an unchanged deliverable.
 4. To deliver after a round that did not pass, choose the reviewed version with
-   the highest panel score; on a tie, the later one. If that is not the latest
-   version, restore the chosen checkpoint, re-render it, repeat the skill's
-   checks, and tell the user which later changes were dropped and which
-   checkpoint holds them. Restoring a reviewed checkpoint is not a change; its
-   scores still apply.
+   the highest panel score; on a tie, the later one. When that version is not
+   the latest, confirm the choice before you restore it: start one fresh critic
+   in the specialist role with the brief and the same views of both versions,
+   labeled A and B in random order, without scores, rounds or which is newer,
+   and ask: "Which version better meets the brief, A or B, and why?" Deliver
+   the version it prefers. This comparison is not a review round; report its
+   answer with the scores. If the delivered version is not the latest, restore
+   its checkpoint, re-render it, repeat the skill's checks, and tell the user
+   which later changes were dropped and which checkpoint holds them. Restoring
+   a reviewed checkpoint is not a change; its scores still apply.
 
 If anything else changes after the last scored round, for example to pass a
 technical check, start a new round if one remains; the changed version's earlier
@@ -274,9 +293,10 @@ Scores are the critics' judgment of the evidence they saw. Present them as that,
 alongside the checks you actually ran, not as proof of quality.
 
 Keep a short note of each round's replies, with the version they reviewed, in
-`review-notes/` in the working folder, where critics are never pointed. Empty each
-critic's frame folder before its round, and delete the critic-input and frame
-folders after delivery.
+`review-notes/` in the working folder, where critics are never pointed. The
+critic-input and frame folders stay in the working folder; report their total
+size with the delivery so the user can retire them under the skill's storage
+guidance.
 Keep the round checkpoints with the project so the user can return to a reviewed
 version, and retire them later under the skill's storage guidance; checkpoints of
 a detailed scene can be large.

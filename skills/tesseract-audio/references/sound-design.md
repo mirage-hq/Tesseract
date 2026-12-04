@@ -23,6 +23,8 @@ These are five possible roles, not five compulsory tracks. Use only the layers t
 | Structural transitions | Marks a change in scene, energy, or argument | Choose a whoosh, riser, downlifter, impact, or deliberate pause when the transition earns emphasis. Align the arrival/peak with the reveal, not automatically the sound file's beginning. Low impacts need audible harmonics so their meaning survives small speakers. |
 | Diegetic foley / ambience | Gives footage physical context and continuity | Prefer source product clicks, handling, room tone, and environmental texture. For background texture, roughly 18–24 dB below dialogue is a starting relationship, not an absolute fader setting. Featured product sounds can come forward in speech gaps. |
 
+When the footage has no usable ambience, synthesize one natively on a MIDI track: an oscillator instrument whose `noise` oscillator has two unison voices plays unrelated noise in each ear, a wide bed. Shape it with the filter (a low-pass for wind or rumble, a band- or high-pass for rain or air) and a slow LFO on the cutoff for gusts, under one note held through the scene; see [DAW MIDI](daw-midi.md).
+
 For a fast ad, reassess attention every 2–4 seconds; that does not mean inserting a whoosh every 2–4 seconds. Avoid stacking a pop, hit, whoosh, and bass drop on the same trivial text entry. One deliberate cue often reads more clearly.
 
 For speech that needs repair or tonal/level improvement, use [speech cleanup](speech-cleanup.md). Establish a natural, intelligible voice before building the mix around it; avoid amplifying room sound with excessive compression.

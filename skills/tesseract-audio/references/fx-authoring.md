@@ -121,6 +121,35 @@ restricts the mapped source window. A decreasing curve plays backward, and a
 held value freezes that source moment. Wrapping Groups compose their own clock
 mappings before the Video's mapping.
 
+A key's `easing` shapes the span that **arrives** at that key from the previous
+key, not the span that leaves it. This is the opposite of After Effects and
+Premiere Pro, where a key's interpolation applies to the span that follows it.
+`hold` on a key keeps the previous key's value for the whole span before it, then
+jumps to its own value at its time. The first key's easing has no effect.
+
+To cut a stretch out of a clip, such as a pause, end each kept piece with a
+`linear` key 1 ms before the cut and start the next piece with a `hold` key at the
+cut. This plays source 0–1 s, skips 1–2 s, then plays 2–3 s, so 3 s of footage
+becomes a 2 s clip:
+
+```json
+{"type":"timeRemap","property":{"keyframes":[
+  {"id":"a","time":0,"value":0,"easing":{"type":"linear"}},
+  {"id":"b","time":999,"value":999,"easing":{"type":"linear"}},
+  {"id":"c","time":1000,"value":2000,"easing":{"type":"hold"}},
+  {"id":"d","time":2000,"value":3000,"easing":{"type":"linear"}}
+],"before":"inactive","after":"inactive"}}
+```
+
+`b` plays the first piece at normal speed. `c` holds source 999 ms for the last
+millisecond, then jumps to 2000 ms. `d` plays the second piece. With the After
+Effects habit instead, `hold` on each piece's end key (`b` and `d`) and `linear`
+on the key at the cut (`c`), each piece shows its first frame for its whole
+length and its sound is silent. If remapped footage looks frozen or plays
+without sound, check which keys carry `hold` before changing anything else. A
+still frame or a filmstrip can't show a freeze, so play the result or compare
+frames across each piece.
+
 Media sampling retains the precise physical output sample through those maps,
 quantizing only at the decoder's microsecond interface. Property/visibility
 clocks still use their existing integer-ms rules. Source selection remains the

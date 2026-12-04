@@ -13,11 +13,13 @@ read in order: tracks, then mixer, then MIDI.
 
 The root composition is the master. Each track is a bus feeding it.
 
-- A `Track` layer is audio (`"kind": "audio"`) or MIDI (`"kind": "midi"`),
-  never both. An audio track holds audio clips in its `items`, and its
-  `crossfades`; a MIDI track holds MIDI clips in its `items` and plays them
-  through its `instrument` (see `daw/midi`). A clip is not a layer, but its
-  id is a layer id, and actions name it by `layerId` as they name a layer.
+- A `Track` layer is audio (`"kind": "audio"`), MIDI (`"kind": "midi"`)
+  or a return (`"kind": "return"`). An audio track holds audio clips in its
+  `items`, and its `crossfades`; a MIDI track holds MIDI clips in its
+  `items` and plays them through its `instrument` (see `daw/midi`); a return
+  track has no clips and hears what other tracks and sources send it (see
+  `daw/mixer`). A clip is not a layer, but its id is a layer id, and
+  actions name it by `layerId` as they name a layer.
 - An audio clip (`AudioItem`) has an `Audio` layer's fields except
   `parent`, `startTime` and `activeRange` (it stores `playback`), plus an
   optional `sourceTempo`. An `Audio` layer has no `sourceTempo`.
@@ -57,7 +59,8 @@ the other new ids, each unused in its composition-wide id space:
 `createFxTrackLayer` adds an empty track at the composition root. It takes
 `layerId`, `name`, an optional `description`, `kind` and an optional
 `insertIndex` among the root layers (omit it to place the track below every
-root layer). A MIDI track requires `instrument`; an audio track takes none.
+root layer). A MIDI track requires `instrument`; an audio or return track
+takes none.
 Read `daw/midi` for instruments.
 
 ```json
@@ -115,6 +118,35 @@ onto the same track:
 {"type": "moveFxLayerToTrack", "compositionId": "song", "layerId": 22,
  "trackLayerId": 20}
 ```
+
+## Role tracks
+
+An audio track may carry a `role`: `music`, `soundEffect` or `voiceover`.
+It is then a lane of that role. A track's clips never overlap, so a role has
+as many lanes as its clips need to sound at once. The role belongs to the
+lane: each clip keeps its own `metadata.modality`, and the mix does not read
+the role. Keep a track's `role` as you found it; no action sets or clears
+one.
+
+`insertRoleAudioClip` creates role tracks on a project timeline, putting each
+new clip on a lane of its role, and a Tesseract document rejects it. In a
+document, `createFxTrackLayer` creates plain tracks, and `createFxAudioItem`
+and `moveFxLayerToTrack` put clips on a lane as on any other track.
+
+On a project timeline, `moveRoleAudioClip` moves a clip on a lane by
+`deltaMs` and keeps it clear of the role's other clips: when its lane has no
+room at the new time, the clip goes to another lane of the role, or to a new
+one. A Tesseract document rejects it too. In a document, `retimeFxLayer`
+moves a clip on its own lane and rejects a move that would overlap another
+clip, and `moveFxLayerToTrack` moves a clip to another lane.
+
+On a project timeline, `duplicateRoleAudioClip` copies a clip on a lane as
+`newLayerId`, starting at `startTimeMs`, with the clip's effects, fades and
+keyframes, and keeps the copy clear of the role's other clips: when the
+clip's lane has no room there, as for a copy in place, the copy goes to
+another lane of the role, or to a new one. A Tesseract document rejects it
+too. In a document, `animatorDuplicateLayer` copies a clip onto its own
+track and rejects a copy that would overlap another clip.
 
 ## Detach a video's sound
 

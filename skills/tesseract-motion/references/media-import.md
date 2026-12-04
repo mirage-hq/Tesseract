@@ -23,8 +23,6 @@ Footage, local font files, and 3D `.cube` color LUTs are imported too; for
 LUTs, see [color grading](color-grading.md).
 Use `project import-video` for footage, `project import-font --file` for font
 files, and `--kind lut` for LUTs.
-A 3D-enabled CLI also imports models, IES photometry, cloth point caches and
-HDR environment images; [Scene3D basics](scene3d-basics.md) lists the kinds.
 
 After import, add an Image or Audio layer using the imported asset ID.
 Apply it with `project apply`.

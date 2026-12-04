@@ -2,10 +2,10 @@
 
 These actions set the channel strip of the master and of every track, audio
 layer, audio clip and video layer: gain, trim, pan, mute, solo, channel
-mapping and an ordered chain of audio effects, which ready-made presets can
-fill. Read [daw/tracks](daw-tracks.md) for tracks and clips, and
-[daw/automation](daw-automation.md) to change these controls over
-time.
+mapping, an ordered chain of audio effects, which ready-made presets can
+fill, and sends to return tracks. Read [daw/tracks](daw-tracks.md) for
+tracks and clips, and [daw/automation](daw-automation.md) to change these
+controls over time.
 
 ## Owners
 
@@ -337,6 +337,70 @@ longer one holds it down across short pauses and brings it back slowly.
   effects start from rest when the clip starts, so a clip starting while
   the voice already speaks ducks only after the compressor's attack.
 
+## Sends and returns
+
+A return track is a bus fed only by sends: a track or source sends part of
+its audio to it, at a level, and the return's own controls process it into
+the master. Share one reverb or delay among several tracks, or process a
+copy of a track in parallel (a bass's distortion, an OTT bus) beside the
+untouched original, without duplicating the track.
+
+`createFxTrackLayer` with `"kind": "return"` adds a return track: it has no
+clips, and takes a `volume` and `mixer` like any track. Put its effects
+fully wet (a reverb's or delay's `mix` 1): the dry sound already reaches
+the master through its own owner.
+
+```json
+{"type": "createFxTrackLayer", "compositionId": "song", "layerId": 60,
+ "name": "Reverb", "kind": "return"}
+```
+
+```json
+{"type": "addFxMixerEffect", "compositionId": "song", "layerId": 60,
+ "effect": {"id": 904, "effect": {"type": "reverb", "decayMs": 2500,
+  "mix": 1}}}
+```
+
+A send is `{"id", "returnId", "levelDb", "preFader"}` in an owner's
+`mixer.sends`. `levelDb` is from -120 to 120 dB, 0 (unity) by default,
+and automatable as an item's `levelDb` (see `daw/automation`).
+After the fader (`preFader` false, the default), the send follows the
+owner's `trimDb`, `volume`, pan and mute: turning the owner down turns its
+reverb down too. Before the fader (`preFader` true), it takes the owner's
+audio right after its effects, so the reverb stays as the owner fades or
+mutes: a fade into reverb, or a reverb-only send.
+
+- `addFxMixerSend` adds `send` to the track, audio layer, audio clip or
+  video layer `layerId`. The caller chooses its `id`, an unused FX item id.
+- `updateFxMixerSend` sets its `levelDb`, its `preFader`, or both, in
+  `values`.
+- `removeFxMixerSend` removes the send `sendId`, with its level's
+  automation.
+
+```json
+{"type": "addFxMixerSend", "compositionId": "song", "layerId": 20,
+ "send": {"id": 960, "returnId": 60, "levelDb": -12}}
+```
+
+```json
+{"type": "updateFxMixerSend", "compositionId": "song", "layerId": 20,
+ "sendId": 960, "values": {"levelDb": -9, "preFader": true}}
+```
+
+- An owner sends to each return at most once. Only tracks, audio layers,
+  audio clips and video layers send: the master and return tracks don't.
+- Latency is compensated: a return with latency (a limiter, a distortion's
+  oversampling) delays the dry sound of the owners sending to it by as
+  much, so the two stay aligned.
+- Soloing a track keeps the returns it sends to audible, with only what
+  soloed owners send them, as Ableton's Solo in Place does. A return's own
+  `solo` is stored but ignored.
+- A compressor never hears its own output through a return. Keying it by a
+  return that its owner, or its owner's track, sends to closes a loop, as
+  can any chain of keys and sends; the edit that would close one, a key's
+  or a send's, is rejected with the reason (`SendInvalid`).
+- Deleting a return removes the sends to it, with their automation.
+
 ## EQ bands
 
 An EQ band is `{"id", "shape", "frequencyHz", "gainDb", "q", "enabled"}`.
@@ -407,7 +471,7 @@ parameters take their defaults.
 
 ## Ids
 
-The caller chooses every new effect and band id, except the copies
+The caller chooses every new effect, band and send id, except the copies
 `addFxMixerPreset` makes. An add rejects an id the composition already uses,
 on any layer, the master or a visual effect, and one its record repeats. An
 effect update checks only the bands the effect did not already own.
