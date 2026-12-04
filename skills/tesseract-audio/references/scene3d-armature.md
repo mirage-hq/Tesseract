@@ -95,8 +95,7 @@ A Model3D's clip plays on another skeleton (a Model3D or an Armature3D) with oth
 {"type":"prepareScene3dModelRetarget","compositionId":"main","layerId":1,"itemId":501,
  "request":{"sourceItemId":40,"frameRate":30,
    "map":{"type":"preset","source":"mixamo","target":"rigify"},
-   "pairs":[{"source":"mixamorig:Spine2","target":"chest"}],
-   "contactJoints":["foot.L","foot.R"]}}
+   "pairs":[{"source":"mixamorig:Spine2","target":"chest"}]}}
 ```
 
 samples the source item's clip (`animation`, a persistent animation key, defaults to the item's own clip) over its whole duration at `frameRate`, retargets every sample and freezes the result into a `retargetFxScene3DModelClip` action, which `project apply` installs; the action needs no asset.
@@ -105,9 +104,7 @@ samples the source item's clip (`animation`, a persistent animation key, default
 - Rotation is rest-relative: each mapped target joint turns, in model space, as its source joint turns from its own rest. Rest poses are not aligned for you: a T-posed target keeps its arms out under an A-posed source's hanging arms. Pose the target like the source's rest and apply it as rest (above) first when they differ. Both skeletons must face the same way in their glTF model axes (+Y up).
 - The root (the mapped joint highest in the target hierarchy, normally the hips) also takes the source root's model-space travel, scaled by the leg-length ratio: each root's rest height above its lowest mapped joint. Other joints keep their own rest offsets, so the target keeps its proportions. Unmapped target joints keep their rest.
 - The result is a `replace` control per mapped joint with Hold keys on content time `0` to the clip's duration (reduced with the bake's optional `tolerance`), applied first in the pose stack. A control already on that joint keeps its id; other controls on it stop applying. A Model3D target's own clip and blend are cleared. Constraints stay and run after the retargeted pose.
-- The prepare report lists `pairs`, `missing` pairs, `unmappedSource` and `unmappedTarget` joints, the `root` pair, `scale`, both leg lengths, `sampleCount`, `keyCount`, `checkTimesMs` (start, middle and end samples: render them to check the result) and, per `contactJoints` entry, the spans where its source joint is planted (`startMs`, `endMs`) with the target joint's `slide` over the span (target model units: metres for a Model3D, pixels for an Armature3D).
-
-IK cleanup: a different leg-to-hip proportion can make planted feet slide. Add a `twoBoneIk` constraint to each foot (or hand) that needs correction, and keep its IK target fixed while the limb is planted. Use the reported contact spans to time the locks; content and composition times match only when the Scene3D layer starts at 0 and is not retimed.
+- The prepare report lists `pairs`, `missing` pairs, `unmappedSource` and `unmappedTarget` joints, the `root` pair, `scale`, both leg lengths, `sampleCount`, `keyCount` and `checkTimesMs` (start, middle and end samples: render them to check the result).
 
 ## Edit a Model3D's skin weights
 
@@ -128,7 +125,7 @@ runs the operations in order and freezes a `setFxScene3DModelSkinWeights` action
 - `selection`: `nodes` (skinned mesh node indices; all when empty) and `within`, a `{"sphere":{"center","radius"}}` or `{"box":{"min","max"}}` in glTF model space (metres, +Y up) at the rest pose. An edit leaving a vertex unweighted, or naming a locked joint, is rejected.
 - Weights are relative: the model draws each edited vertex's weights divided by their sum. Any number of influences per vertex.
 - `prepareScene3dModelRig` and `prepareScene3dModelAsset` keep the overrides when the new asset's primitives have the same topology and joints, reporting them under `skinWeights.reapplied`; otherwise they fail listing each mismatch. Revert those first.
-- Check the result as for any rig: render frames with joints turned, or query the posed bounds.
+- Check the result as for any rig: render frames with joints turned, or read the posed `worldBounds` in the `scene3d.items` report of `tsrct evaluate`.
 
 ## Apply
 
@@ -177,19 +174,12 @@ A driver sets one property every frame from variables, as Blender's drivers do; 
   - `rotationalDifference`: `targets` (two): the angle between them in radians (a bone in the armature's frame, an item in the world, as Blender compares them).
   - `distance`: `targets` (two `{"target":…,"space":…}`): the distance between an item's origin or a bone's head, in pixels.
 - `curve` (optional): points `{"input","output","easing"}` mapping the combined value through a keyframe curve, flat beyond its ends (Blender's driver F-curve with Constant extrapolation).
-- Drivers that read a pose run after the solve that poses what they read, so a driver reading a bone another driver turns sees the turned bone. A driver reading its own target, a bone it turns or one below it, or a bone a constraint solves from one of those (an IK reaching from a bone it bends), is on a cycle: it is skipped (its property keeps its animation) and the pose query lists the cycle in `issues.cycles`. Constraints that do not move the bone read are not on it, whatever their order. `transform` space reads only channels: an item's are properties, and a bone's wait only for a driver of that bone's own control. Cycles through item frames or other drivers alone are rejected.
-- Scene3D description lists each driver under `drivers` with a one-line `summary`; the model pose query reports each evaluated driver's `value` or `error` under `drivers`.
+- Drivers that read a pose run after the solve that poses what they read, so a driver reading a bone another driver turns sees the turned bone. A driver reading its own target, a bone it turns or one below it, or a bone a constraint solves from one of those (an IK reaching from a bone it bends), is on a cycle: it is skipped (its property keeps its animation). Constraints that do not move the bone read are not on it, whatever their order. `transform` space reads only channels: an item's are properties, and a bone's wait only for a driver of that bone's own control. Cycles through item frames or other drivers alone are rejected.
 - Renaming a bone renames it in the drivers that read it; a bone a driver reads cannot be removed, and removing an item a driver reads or sets removes the driver.
-
-## Inspect
-
-Scene3D description reports each armature Data entry with a `bones` list in canonical order: `name`, `parent`, `head`, `tail`, `roll`, `deform`, and the derived rest `length` and unit `axes` (`x`, `y`, `z`) in the item's local space, rounded to 1e-6.
-
-The model pose query addresses an Armature3D like a Model3D, selecting bones by name. Each bone's `world` frame and `worldAxes` are posed, and `bone` holds its posed `head` and `tail` in Scene3D world pixels. Queried positions use the skeleton's single-precision transforms, so they agree with authored values to about 1e-6 relative.
 
 ## See the bones
 
-`tsrct preview` draws every visible armature's bones as Blender's gray octahedra at their posed transforms; exports do not. A mesh in front hides them, so move the armature or view from another side to see bones inside a body. `--highlight-bone scene3d:<compositionId>:<layerId>/<armatureItemId>=<boneName>` (repeatable) draws a bone in light blue; the bone name is the one the description and the pose query report, and a target that names no bone of an Armature3D in that layer is rejected. Bones are drawn at every motion-blur tap too.
+`tsrct preview` draws every visible armature's bones as Blender's gray octahedra at their posed transforms; exports do not. A mesh in front hides them, so move the armature or view from another side to see bones inside a body. `--highlight-bone scene3d:<compositionId>:<layerId>/<armatureItemId>=<boneName>` (repeatable) draws a bone in light blue; use a name from the armature Data entry’s `bones` in `tsrct project inspect`, and a target that names no bone of an Armature3D in that layer is rejected. Bones are drawn at every motion-blur tap too.
 
 ## Export to Blender
 

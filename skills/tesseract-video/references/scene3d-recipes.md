@@ -284,9 +284,7 @@ appear on that report. `rig.joints` gives each joint's glTF `node` index (here
 hand, so `forearm_twist.L` comes before the right arm), and every `rig.weights[].joints`
 entry should be `converged` with no `fallback` pieces. The legacy
 `report.report.rig` and `report.report.normalization` paths remain equal aliases.
-Use `query-pose`'s `nodes[].worldAxes.{x,y,z}` for the positive authored local
-axis directions after posing and placement, not Euler-derived axes. A collapsed
-axis is null; mirroring and shear are retained. Fitted bones run along native
+Fitted bones run along native
 +Y, which maps to authored `negativeY`; use that aim axis for their length,
 not as a universal imported-model convention or `lookAt` default.
 

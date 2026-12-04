@@ -401,9 +401,9 @@ template's bone names) and any explicit `pairs`, then `project apply` the
 `retargetFxScene3DModelClip` action it prints. The result is ordinary keyed bone
 controls, so constraints and drivers still run after it. Pose the armature like the
 source's rest and apply it as rest first when the rests differ (an A pose against
-a T pose), and lock planted feet with `twoBoneIk` afterwards. The
+a T pose). The
 [armature action reference](scene3d-armature.md#retarget-a-clip)
-gives the request, the report and the IK cleanup.
+gives the request and the report.
 
 ## Fix a Model3D's skin weights
 
@@ -446,9 +446,9 @@ to a quarter of the forearm's bend):
   `clamp(degrees(bend) / 90)` instead of keying it; `clamp` keeps the weight in 0–1,
   which a shape key weight itself does not.
 - A driver may not turn a bone above or at the one it reads (a driver on
-  `spine.001` reading `forearm.R` would move what it reads): it is skipped and the
-  pose query reports the cycle. Check driver values with the pose query's
-  `drivers` and the result with `tsrct preview --clay` at a bent time.
+  `spine.001` reading `forearm.R` would move what it reads): it is skipped and its
+  property keeps its animation. Check the result with `tsrct preview --clay`
+  at a bent time.
 - The [armature action reference](scene3d-armature.md#drive-a-property)
   lists every variable type, space, the expression functions and the driver curve.
 - `.blend` import keeps Blender's drivers of bone location, Euler rotation and scale,
