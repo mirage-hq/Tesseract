@@ -107,7 +107,7 @@ samples the source item's clip (`animation`, a persistent animation key, default
 - The result is a `replace` control per mapped joint with Hold keys on content time `0` to the clip's duration (reduced with the bake's optional `tolerance`), applied first in the pose stack. A control already on that joint keeps its id; other controls on it stop applying. A Model3D target's own clip and blend are cleared. Constraints stay and run after the retargeted pose.
 - The prepare report lists `pairs`, `missing` pairs, `unmappedSource` and `unmappedTarget` joints, the `root` pair, `scale`, both leg lengths, `sampleCount`, `keyCount`, `checkTimesMs` (start, middle and end samples: render them to check the result) and, per `contactJoints` entry, the spans where its source joint is planted (`startMs`, `endMs`) with the target joint's `slide` over the span (target model units: metres for a Model3D, pixels for an Armature3D).
 
-IK cleanup: a different leg-to-hip proportion makes planted feet slide. Add a `twoBoneIk` entry on each foot (or hand), then lock the reported spans with `jerboa model3d capture-contacts` (Model3D targets), using the spans as contacts (composition milliseconds equal content milliseconds when the Scene3D layer starts at 0 unretimed).
+IK cleanup: a different leg-to-hip proportion can make planted feet slide. Add a `twoBoneIk` constraint to each foot (or hand) that needs correction, and keep its IK target fixed while the limb is planted. Use the reported contact spans to time the locks; content and composition times match only when the Scene3D layer starts at 0 and is not retimed.
 
 ## Edit a Model3D's skin weights
 
