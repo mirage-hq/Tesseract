@@ -1,4 +1,4 @@
-name: Validate Tesseract Plugin
+name: Validate Tesseract Skills
 on:
   pull_request:
   push:
@@ -16,7 +16,6 @@ jobs:
         run: |
           git archive --format=zip --prefix=tesseract/ HEAD > "$RUNNER_TEMP/tesseract.zip"
           python3 - "$RUNNER_TEMP/tesseract.zip" <<'PY'
-          import json
           from pathlib import PurePosixPath
           import re
           import stat
@@ -27,22 +26,8 @@ jobs:
               names = archive.namelist()
               assert all(not stat.S_ISLNK(entry.external_attr >> 16) for entry in archive.infolist())
               roots = {PurePosixPath(name).parts[1] for name in names if len(PurePosixPath(name).parts) > 1}
-              assert roots <= {"skills", "assets", ".codex-plugin", ".claude-plugin", "plugin.json", "mcp.json",
-                               ".mcp.json", "TERMS.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
+              assert roots <= {"skills", "TERMS.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
                                ".github", "docs", "player", "README.md"}, roots
-              manifests = [json.loads(archive.read("tesseract/" + name)) for name in
-                           ("plugin.json", ".claude-plugin/plugin.json")]
-              if ".codex-plugin" in roots:
-                  manifests.append(json.loads(archive.read("tesseract/.codex-plugin/plugin.json")))
-              assert all(m["name"] == "tesseract" and m["version"] == manifests[0]["version"] for m in manifests)
-              assert re.fullmatch(r"\d+\.\d+\.\d+", manifests[0]["version"])
-              assert manifests[0]["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
-              mcp_files = roots & {"mcp.json", ".mcp.json"}
-              assert mcp_files in (set(), {"mcp.json", ".mcp.json"})
-              if mcp_files:
-                  for name, transport in (("mcp.json", "streamable-http"), (".mcp.json", "http")):
-                      config = json.loads(archive.read("tesseract/" + name))
-                      assert config["mcpServers"] == {"tesseract": {"type": transport, "url": "https://mcp.mirage.app/mcp"}}
               skills = {PurePosixPath(name).parts[2] for name in names if name.startswith("tesseract/skills/") and name.endswith("/SKILL.md")}
               pins = {archive.read(f"tesseract/skills/{skill}/references/cli-version.txt").decode().strip() for skill in skills}
               assert len(pins) == 1 and re.fullmatch(r"\d+\.\d+\.\d+", next(iter(pins)))
@@ -60,5 +45,5 @@ jobs:
                               else:
                                   parts.append(part)
                           assert "/".join(parts) in names, (name, target)
-          print("Plugin archive, manifests, MCP configuration, CLI pins and skill resources passed")
+          print("Skills archive, CLI pins and skill resources passed")
           PY
