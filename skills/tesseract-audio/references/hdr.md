@@ -122,16 +122,14 @@ an HDR guarantee:
   images, and nonfinite samples are rejected. Decode limit: 200 MB of float pixels.
 - ISO 21496-1 gain-map JPEG and HEIC, plus tagged PQ/HLG HEIC/AVIF: ImageIO on
   macOS 15+/iOS 18+. ImageIO must return a recognized BT.2100 PQ/HLG profile.
-  JPEG gain-map reconstruction is required, not the SDR base.
   Native HLG's 1000-nit OOTF is undone to match video/PNG's scene-linear convention
   (0.75 = 203 cd/m², peak ≈766); PQ and gain maps retain absolute luminance.
-- XMP-only Ultra HDR JPEG is rejected when ImageIO does not reconstruct its map.
-  The existing JPEG decoder has no gain-map reconstruction; adding a separate
-  Ultra HDR decoder is not implemented. Prefer ISO 21496-1 sources. AVIF gain-map
-  decoding is delegated to ImageIO but has no committed acceptance fixture yet.
-- HEIC/AVIF/gain-map HDR is not implemented on Linux/Windows: the existing
-  image crate lacks those HDR decoders; no libheif/libultrahdr integration is
-  bundled. Untagged/SDR HEIC/AVIF are not accepted by this HDR path.
+- A gain-map JPEG whose map macOS cannot reconstruct, such as an XMP-only Ultra
+  HDR JPEG, loads as its SDR base without an error, and so does every gain-map
+  JPEG on Linux and Windows. `RUST_LOG=warn` prints the warning. Prefer ISO
+  21496-1 sources.
+- HEIC, AVIF and gain-map HDR images are read on macOS only. Untagged/SDR
+  HEIC/AVIF are not accepted by this HDR path.
 - Web HDR still decoding is unsupported. Do not use an SDR browser thumbnail as
   evidence of HDR luminance. Native HDR images retain absolute source nits after
   compensating the document's graphics-white gain, just like video/PNG.

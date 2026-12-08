@@ -37,8 +37,8 @@ Reserve motion for changes that guide attention. Give the viewer a stable interv
 | 3D-looking layer arrangement | Supported 3D transform properties and depth ordering | the document schema and [motion](motion.md) |
 | Custom pixel treatment | Bounded premultiplied-alpha WGSL custom shader | [custom shader contract](custom-shader.md) |
 
-This is not a Blender runtime.
-Transforming 2D layers in 3D belongs here; general meshes, cameras, lights, imported models and physics are Scene3D items, authored with the Tesseract: 3D Scenes skill and [Scene3D basics](scene3d-basics.md).
+Use 3D transforms to arrange or tilt 2D layers, not to imitate meshes or cameras.
+Use `tesseract-3d` to author editable 3D scenes.
 
 ## Timing and motion character
 

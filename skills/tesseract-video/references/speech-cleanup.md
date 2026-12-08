@@ -31,7 +31,8 @@ A useful order to audition is source/channel selection → repair or light noise
 
 EQ may reduce room boxiness, but cannot separate all reflections from the direct voice. Gating reduces tails in gaps and does not remove reverb underneath words. Heavy compression often makes the problem more noticeable. Retain some room character if removing it damages the voice.
 
-This plugin has **no bundled dedicated dereverberation or speech-isolation model**. FFmpeg's `afftdn` is a noise reducer; `aecho` adds echo. Neither is a general speech dereverberator. If a suitable local enhancement tool/model is already available and permitted, audition it conservatively on a copy. Do not silently download a model or upload dialogue to an external service. Echo cancellation that requires a clean reference signal is not a general solution when that reference is absent.
+This plugin has **no bundled speech-isolation model or dedicated dereverberation model**.
+FFmpeg's `afftdn` is a noise reducer; `aecho` adds echo. Neither is a general speech dereverberator. If a suitable local enhancement tool/model is already available and permitted, audition it conservatively on a copy. Do not silently download a model or upload dialogue to an external service. Echo cancellation that requires a clean reference signal is not a general solution when that reference is absent.
 
 Compare a moderate treatment before increasing strength. Check phrase endings, quiet consonants, natural breaths, and voice texture. Back off if it sounds metallic, watery, phasey, or syllables disappear. For a badly reverberant recording, report the remaining limitation honestly; improved intelligibility is a useful result even when the room cannot be fully removed. Missing words and a clean studio recording cannot be guaranteed from damaged source audio.
 
@@ -52,7 +53,7 @@ Process the dialogue natively. Insert effects on its Audio or Video layer, or on
 
 The `podcast-voice` preset adds a starting chain of EQ, compressor and limiter; lower its compressor threshold for a quiet recording. `plosiveRemover`, `noiseReduction` and lookahead settings add latency, so check lip sync in the export.
 
-`noiseReduction` needs the noise's profile. Find a stretch of at least half a second where only the noise plays (room tone before the first word or in a pause, with no breath or echo of a word), add the effect, then measure the profile into it with `tsrct learn-noise --project <file> --effect <effect id> --start-ms <start> --duration-ms <length>`. Compare a few pauses' spectra first and pick the most typical one: the effect cuts only what stays below its profile, so a breath learned as noise takes voice with it. Until its profile is learned it cuts next to nothing. There is no native dereverberation.
+`noiseReduction` needs the noise's profile. Find a stretch of at least half a second where only the noise plays (room tone before the first word or in a pause, with no breath or echo of a word), add the effect, then measure the profile into it with `tsrct learn-noise --project <file> --effect <effect id> --start-ms <start> --duration-ms <length>`. Compare a few pauses' spectra first and pick the most typical one: the effect cuts only what stays below its profile, so a breath learned as noise takes voice with it. Until its profile is learned it cuts next to nothing. It leaves reverberation alone.
 
 Measure with `export-audio --stems <dir> --report <file.json> --spectrogram <file.png>`: the dialogue stem's band levels show rumble (sub) and sibilance (high), its short-term loudness shows the leveling, and the spectrogram shows hum lines and plosive thumps. A document with mixer effects may not open in a later CLI build; deliver the rendered audio with it.
 

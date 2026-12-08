@@ -62,6 +62,7 @@ second workspace containing selected copies.
 Show the rendered preview or playable video appropriate to the task and link
 the editable document, useful previews, and project folder. Briefly describe the result or changes, the critics' final scores,
 and any actual limitations.
+When the Mirage project tools are available, offer to save the project to Mirage so the user can open it later.
 Surface actionable review findings rather than listing internal files or raw
 measurements. Do not describe generated clips as real footage or mocked workflows
 as working integrations.

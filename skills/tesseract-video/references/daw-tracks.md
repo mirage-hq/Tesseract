@@ -3,21 +3,23 @@
 These actions arrange a song in an FX
 composition: tracks, the audio clips on them (a video's sound among them),
 clip fades and crossfades.
-Read [daw/mixer](daw-mixer.md) for gain, pan and insert effects,
-and [daw/midi](daw-midi.md) for MIDI clips, notes, instruments
+Read [DAW mixer](daw-mixer.md) for gain, pan and insert effects,
+and [DAW midi](daw-midi.md) for MIDI clips, notes, instruments
 and tempo. Every action names an existing FX composition with `compositionId`.
-The examples in the `daw/` topics build one song in a composition `song`,
+The examples in the DAW references build one song in the composition `main`,
 read in order: tracks, then mixer, then MIDI.
 
 ## Model
 
 The root composition is the master. Each track is a bus feeding it.
 
-- A `Track` layer is audio (`"kind": "audio"`) or MIDI (`"kind": "midi"`),
-  never both. An audio track holds audio clips in its `items`, and its
-  `crossfades`; a MIDI track holds MIDI clips in its `items` and plays them
-  through its `instrument` (see `daw/midi`). A clip is not a layer, but its
-  id is a layer id, and actions name it by `layerId` as they name a layer.
+- A `Track` layer is audio (`"kind": "audio"`), MIDI (`"kind": "midi"`)
+  or a return (`"kind": "return"`). An audio track holds audio clips in its
+  `items`, and its `crossfades`; a MIDI track holds MIDI clips in its
+  `items` and plays them through its `instrument` (see [DAW midi](daw-midi.md)); a return
+  track has no clips and hears what other tracks and sources send it (see
+  [DAW mixer](daw-mixer.md)). A clip is not a layer, but its id is a layer id, and
+  actions name it by `layerId` as they name a layer.
 - An audio clip (`AudioItem`) has an `Audio` layer's fields except
   `parent`, `startTime` and `activeRange` (it stores `playback`), plus an
   optional `sourceTempo`. An `Audio` layer has no `sourceTempo`.
@@ -57,11 +59,12 @@ the other new ids, each unused in its composition-wide id space:
 `createFxTrackLayer` adds an empty track at the composition root. It takes
 `layerId`, `name`, an optional `description`, `kind` and an optional
 `insertIndex` among the root layers (omit it to place the track below every
-root layer). A MIDI track requires `instrument`; an audio track takes none.
-Read `daw/midi` for instruments.
+root layer). A MIDI track requires `instrument`; an audio or return track
+takes none.
+Read [DAW midi](daw-midi.md) for instruments.
 
 ```json
-{"type": "createFxTrackLayer", "compositionId": "song", "layerId": 20,
+{"type": "createFxTrackLayer", "compositionId": "main", "layerId": 20,
  "name": "Vocals", "kind": "audio"}
 ```
 
@@ -90,7 +93,7 @@ Read `daw/midi` for instruments.
   an overlap fails with `TrackInvalid`.
 
 ```json
-{"type": "createFxAudioItem", "compositionId": "song", "trackLayerId": 20,
+{"type": "createFxAudioItem", "compositionId": "main", "trackLayerId": 20,
  "layerId": 21, "name": "Verse vocal",
  "activeRange": {"start": 0, "duration": 4000},
  "sourceRange": {"start": 0, "duration": 4000},
@@ -112,7 +115,7 @@ Then move the root audio layer 22, which starts at 4 s where clip 21 ends,
 onto the same track:
 
 ```json
-{"type": "moveFxLayerToTrack", "compositionId": "song", "layerId": 22,
+{"type": "moveFxLayerToTrack", "compositionId": "main", "layerId": 22,
  "trackLayerId": 20}
 ```
 
@@ -136,12 +139,12 @@ The song's root video 23 carries an interview's sound. Put it on a track of
 its own:
 
 ```json
-{"type": "createFxTrackLayer", "compositionId": "song", "layerId": 24,
+{"type": "createFxTrackLayer", "compositionId": "main", "layerId": 24,
  "name": "Dialogue", "kind": "audio"}
 ```
 
 ```json
-{"type": "detachFxVideoSound", "compositionId": "song", "layerId": 23,
+{"type": "detachFxVideoSound", "compositionId": "main", "layerId": 23,
  "newLayerId": 25, "trackLayerId": 24}
 ```
 
@@ -169,7 +172,7 @@ from the clip's heard edges: a fade-in rises from silence at its start, a
 fade-out falls to silence at its end. Other layers are rejected.
 
 ```json
-{"type": "setFxAudioClipFade", "compositionId": "song", "layerId": 21,
+{"type": "setFxAudioClipFade", "compositionId": "main", "layerId": 21,
  "edge": "end", "fade": {"durationMs": 500, "curve": "equalPower"}}
 ```
 
@@ -193,7 +196,7 @@ edge. A crossfade shorter than 2 ms leaves a hard edge.
   their own fades.
 
 ```json
-{"type": "addFxTrackCrossfade", "compositionId": "song", "trackLayerId": 20,
+{"type": "addFxTrackCrossfade", "compositionId": "main", "trackLayerId": 20,
  "beforeLayerId": 21, "afterLayerId": 22, "durationMs": 40,
  "curve": "equalPower"}
 ```

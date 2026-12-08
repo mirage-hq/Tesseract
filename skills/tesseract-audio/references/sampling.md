@@ -4,7 +4,7 @@ Recorded samples make drums, breaks, vocals and acoustic instruments sound far b
 
 ## Find samples and MIDI
 
-- **Freesound** (freesound.org): one-shots, breaks, loops, vocals and field recordings. Search it with the license filter set to Creative Commons 0. Download a sound's HQ preview: its page's player links the `-lq.mp3` preview, and the same URL ending `-hq.mp3` is the HQ one. The original files need a login.
+- **Freesound** (freesound.org): one-shots, breaks, loops, vocals and field recordings. Search it through the Openverse API, which needs no key: `https://api.openverse.org/v1/audio/?q=<words>&source=freesound&license=cc0,pdm&page_size=20` returns JSON whose results give each sound's HQ preview `url`, `duration` (ms) and `foreign_landing_url`. Download `url`; skip `alt_files`, whose originals need a Freesound login. Anonymous searches are limited to 20 a minute and 200 a day.
 - **VSCO 2: Community Edition** (CC0): multisampled orchestral instruments and percussion as WAVs, in `github.com/sgossner/VSCO-2-CE`. Download single files from `https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/` followed by their URL-encoded path.
 - **MIDI**: the Mutopia Project (mutopiaproject.org) has MIDI files of classical scores, many in the public domain; check each piece's license. Add a file to the document with `import-midi`.
 

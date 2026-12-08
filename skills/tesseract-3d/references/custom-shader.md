@@ -291,6 +291,8 @@ Each scalar parameter adds one `f32` field in `params[]` order. Pad the WGSL
   separately painted in the normal layer stack.
 - Unknown references, cycles, unbound slots, or excess inputs make the shader
   fall back to a no-op/pass-through behavior.
+- `project check`, `project apply`, `project commit`, `preview`, `filmstrip`
+  and `export` print a warning for each such shader (cycles excepted).
 
 ### Multi-texture binding layout
 
@@ -337,6 +339,13 @@ the binding number.
    edit or a supported action batch, then render a `preview` so the renderer
    validates the WGSL and bindings. Inspect the actual effect; a pass-through
    fallback is not a successful shader.
+   The `warnings` of `project check`, `project apply` and `project commit`
+   report a shader that will render as a pass-through (invalid WGSL, missing
+   entry points, or bindings that do not match its texture-input count) and a
+   `Params` struct that does not match `params[]` (fewer `f32` fields, a
+   non-`f32` field, a struct larger than the packed buffer, or a field named
+   like a param at another index). `preview`, `filmstrip` and `export` print
+   the same warnings to stderr. Fix every one before judging the render.
 
 ## Prefer self-describing shaders
 

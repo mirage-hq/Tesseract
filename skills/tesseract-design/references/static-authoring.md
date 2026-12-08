@@ -51,8 +51,10 @@ straightforward to revise.
 
 ## Editable layers and assets
 
-Read only the needed definitions from the saved schemas. Geometry, text, groups,
-images, and supported effects are native FX layers.
+Look up only the needed definitions by name; never read a whole schema. Geometry,
+text, groups, images, and supported effects are native FX layers.
+`tsrct project schema --document NAME…` prints a document definition's fields,
+and `tsrct project schema NAME…` an action's.
 
 - Layer IDs are unique throughout the composition tree. `layers[0]` is frontmost.
 - Position is in parent pixels; anchor is layer-local. Scale and opacity use

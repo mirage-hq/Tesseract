@@ -2,9 +2,9 @@
 
 Automation moves an audio control over time:
 the gain, pan or mute of the master, a track or a source, an effect's
-parameter or bypass, or a property of an EQ band or an instrument, such as a
-filter sweep. Read [daw/mixer](daw-mixer.md) for the controls
-and [daw/midi](daw-midi.md) for ticks and instruments.
+parameter or bypass, a send's level, or a property of an EQ band or an
+instrument, such as a filter sweep. Read [DAW mixer](daw-mixer.md) for the
+controls and [DAW midi](daw-midi.md) for ticks and instruments.
 
 ## Controls
 
@@ -16,10 +16,10 @@ names one of its controls:
 - `{"type": "channel", "propertyType": "volume"}`: the owner's own
   `volume`, `pan` or `mute`. Volume keys replace the static `volume`; to
   rebalance an owner whose volume is automated, set its `trimDb`
-  (`daw/mixer`) rather than rescaling its keys.
+  ([DAW mixer](daw-mixer.md)) rather than rescaling its keys.
 - `{"type": "effect", "effectId": 900, "paramName": "thresholdDb"}`: a
   parameter of an effect in the owner's insert chain, by its name in the
-  effect table of `daw/mixer`, or `enabled`, the effect's bypass. Every
+  effect table of [DAW mixer](daw-mixer.md), or `enabled`, the effect's bypass. Every
   number of an effect is automatable. A delay automates `timeMs` and
   `timeBeats` alike, and `rightTimeMs` and `rightTimeBeats`, and a chorus,
   flanger or phaser `rateHz` and `cycleBeats`; the one its `sync` selects
@@ -35,11 +35,12 @@ names one of its controls:
   levels. A noise reduction's
   `reductionDb` and `smoothing` are automatable, its `profileDb` is not.
 - `{"type": "item", "itemId": 951, "propertyName": "gainDb"}`: a property of
-  an EQ band in the owner's chain, or of a MIDI track's instrument, by its
-  path from the item:
+  an EQ band in the owner's chain, of one of its sends, or of a MIDI
+  track's instrument, by its path from the item:
   - an EQ band: `frequencyHz`, `gainDb` and `q`, and on a band with
     dynamics `dynamics.thresholdDb`, `.ratio`, `.attackMs`, `.releaseMs`,
     `.kneeDb` and `.rangeDb`;
+  - a send: `levelDb`, from -120 to 120, so a reverb swells in;
   - an oscillator instrument, on its id: `ampEnvelope.attackMs`,
     `.decayMs`, `.sustain` and `.releaseMs`, the same under
     `filterEnvelope`, `filter.cutoffHz`, `.resonance`, `.envelopeOctaves`,
@@ -76,8 +77,8 @@ shapes:
 
 - The master, a track and what it holds (its mixer and its instrument) take
   tick keys, `{"id", "tick", "value", "easing"}`, in composition ticks (960
-  per quarter note, see `daw/midi`). They follow tempo edits, as notes do.
-- An audio clip that follows the tempo map (`daw/tracks`) and its mixer
+  per quarter note, see [DAW midi](daw-midi.md)). They follow tempo edits, as notes do.
+- An audio clip that follows the tempo map ([DAW tracks](daw-tracks.md)) and its mixer
   take tick keys in the clip's content ticks, so they stay on its audio
   through moves, trims and splits.
 - An audio layer, an audio clip placed in milliseconds, a video layer's
@@ -126,7 +127,7 @@ automation with new keyframe ids.
 The bass filter opens over bars 5 and 6, easing in:
 
 ```json
-{"type": "setFxAutomationKeyframes", "compositionId": "song", "layerId": 10,
+{"type": "setFxAutomationKeyframes", "compositionId": "main", "layerId": 10,
  "control": {"type": "item", "itemId": 500, "propertyName": "filter.cutoffHz"},
  "keyframes": [
   {"id": "cutoff-a", "tick": 15360, "value": {"type": "float", "value": 400},
@@ -138,7 +139,7 @@ The bass filter opens over bars 5 and 6, easing in:
 The bass talks over bar 2: its formant filter says `a`, `i`, `o`, then `e`:
 
 ```json
-{"type": "setFxAutomationKeyframes", "compositionId": "song", "layerId": 10,
+{"type": "setFxAutomationKeyframes", "compositionId": "main", "layerId": 10,
  "control": {"type": "item", "itemId": 500, "propertyName": "filter2.vowel"},
  "keyframes": [
   {"id": "vowel-a", "tick": 3840, "value": {"type": "float", "value": 0},
@@ -155,7 +156,7 @@ The vocals pan from left to right over the first two bars, and their EQ is
 bypassed from bar 3:
 
 ```json
-{"type": "setFxAutomationKeyframes", "compositionId": "song", "layerId": 20,
+{"type": "setFxAutomationKeyframes", "compositionId": "main", "layerId": 20,
  "control": {"type": "channel", "propertyType": "pan"},
  "keyframes": [
   {"id": "pan-a", "tick": 0, "value": {"type": "float", "value": -0.3},
@@ -165,7 +166,7 @@ bypassed from bar 3:
 ```
 
 ```json
-{"type": "setFxAutomationKeyframes", "compositionId": "song", "layerId": 20,
+{"type": "setFxAutomationKeyframes", "compositionId": "main", "layerId": 20,
  "control": {"type": "effect", "effectId": 901, "paramName": "enabled"},
  "keyframes": [
   {"id": "eq-on", "tick": 0, "value": {"type": "bool", "value": true},
@@ -178,7 +179,7 @@ The vocals circle the listener once over bars 1 to 4, from ahead, by the
 right:
 
 ```json
-{"type": "setFxAutomationKeyframes", "compositionId": "song", "layerId": 20,
+{"type": "setFxAutomationKeyframes", "compositionId": "main", "layerId": 20,
  "control": {"type": "effect", "effectId": 902, "paramName": "azimuthDegrees"},
  "keyframes": [
   {"id": "orbit-a", "tick": 0, "value": {"type": "float", "value": 0},
@@ -190,7 +191,7 @@ right:
 Clip 21 is placed in milliseconds, so its gain dips in its own time:
 
 ```json
-{"type": "setFxAutomationKeyframes", "compositionId": "song", "layerId": 21,
+{"type": "setFxAutomationKeyframes", "compositionId": "main", "layerId": 21,
  "control": {"type": "channel", "propertyType": "volume"},
  "keyframes": [
   {"id": "dip-a", "layerTime": 1000, "value": {"type": "float", "value": 1},
@@ -203,7 +204,7 @@ Move the pan's second key to bar 2, then remove its first, and clear the
 bypass:
 
 ```json
-{"type": "setFxAutomationKeyframes", "compositionId": "song", "layerId": 20,
+{"type": "setFxAutomationKeyframes", "compositionId": "main", "layerId": 20,
  "control": {"type": "channel", "propertyType": "pan"},
  "keyframes": [
   {"id": "pan-b", "tick": 3840, "value": {"type": "float", "value": 0.3},
@@ -211,12 +212,12 @@ bypass:
 ```
 
 ```json
-{"type": "removeFxAutomationKeyframes", "compositionId": "song", "layerId": 20,
+{"type": "removeFxAutomationKeyframes", "compositionId": "main", "layerId": 20,
  "control": {"type": "channel", "propertyType": "pan"},
  "keyframeIds": ["pan-a"]}
 ```
 
 ```json
-{"type": "clearFxAutomation", "compositionId": "song", "layerId": 20,
+{"type": "clearFxAutomation", "compositionId": "main", "layerId": 20,
  "control": {"type": "effect", "effectId": 901, "paramName": "enabled"}}
 ```

@@ -302,7 +302,6 @@ Import a 3D `.cube` file as a LUT, then reference its asset ID:
 tsrct project import-asset --project project.tsrct --file /absolute/path/look.cube --asset-id film-look --kind lut
 ```
 
-
 ```json
 [{"type":"addFxLayerEffect","compositionId":"main","layerId":4,"effectId":20,
   "effect":{"type":"lookTransform","semanticVersion":1,"mix":0.7,
@@ -528,7 +527,7 @@ saturation of a blue sky only:
 
 Measure the target's HSV hue and saturation first and center the range on them.
 
-Dedicated secondary matte preview is not available in the current engine.
+There is no matte-only preview of a secondary.
 Inspect the selection with this visual diagnostic instead; do not
 promise a matte-only readback.
 Mask references identify masks on the same layer; use mask mode `none` for an
@@ -598,7 +597,10 @@ it as an HDR viewing artifact. Verify footage as well as overlays.
 - In legacy documents grades remain SDR-domain in HDR export: highlights carry
   through but cannot be brightened above the grade's SDR ceiling. Use ACES for
   scene-referred grading with a managed SDR/HDR output.
-- No tracking; masks and qualifiers do not follow subjects automatically.
+- Masks and qualifiers do not follow subjects on their own.
+  To move a path mask with a subject, track the subject with `tsrct track` and
+  `--attach` the layer the mask's path comes from
+  ([motion tracking](motion.md#motion-tracking)).
 - No built-in automatic shot-matching command: the agent must compare frames
   and author native shot-local corrections where needed. This is not a limit
   on correcting individual shots inside a baked edit.

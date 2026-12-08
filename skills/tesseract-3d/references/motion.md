@@ -34,6 +34,43 @@ before revising it; do not accidentally append another animation over old keys.
 Use `setFxPositionKeyframes` for paired spatial position paths with tangents.
 Let the action API maintain the stored animation representation.
 
+## Motion tracking
+
+`tsrct track` follows points in a Video layer's footage and writes keyframes
+that use their motion. Pick each point on a `preview` frame, in composition
+pixels, on a corner or a textured spot of the subject. A flat area or a straight
+edge cannot be tracked. For a soft object with no sharp detail (out of focus or
+blurred by motion), set `--patch-radius` so the window covers the object. A tracker follows image detail, not objects: it does not
+detect faces or other objects.
+
+One point gives a move only. Two or more points on the same rigid object also
+give its turn and uniform scale; points far apart give them more exactly. Keep
+each point's window (`--patch-radius`) on the object: a window that also holds
+background can follow the background.
+
+```bash
+tsrct track --project P --layer 1 --point 812,430 --point 870,452 --at-ms 1200 --attach 5
+tsrct track --project P --layer 1 --point 120,80 --point 900,90 --point 500,500 --stabilize --smooth-ms 400 --fill
+tsrct track --project P --layer 1 --point 610,700 --center --smooth-ms 200
+```
+
+- `--attach` moves another layer in the same group with the points, and with
+  two or more points also turns and scales it with them.
+- `--stabilize` holds the points still. With two or more points it also removes
+  the turn and the change in size. With `--smooth-ms`, the footage keeps its
+  smooth camera motion and loses only the shake.
+- `--center` keeps the points' centroid at the canvas center. It moves the
+  footage only.
+- With `--stabilize` or `--center`, the report gives `coverScale`, the zoom that
+  hides the edges that come into view; `--fill` applies it.
+
+The command prints each frame's point positions and correlations, the frames
+where a point was lost, and with two or more points each frame's `motion` with
+its `fitError`. A high `fitError` means that a point slid or the object turned
+in depth. The keyframes cover only the tracked frames. Without a flag the
+command only prints the paths. Review the result with a filmstrip over the
+tracked range.
+
 ## Procedural motion
 
 Check the installed schema before constructing a `setFxPropertyAnimator` action.
