@@ -5,7 +5,6 @@ description: Create and revise static visual designs as editable Tesseract compo
 
 # Design with Tesseract
 
-
 For converting files to or from other editing tools, such as Premiere Pro or After Effects, read [conversion](references/conversion.md). When opening shared or older `.tsrct` files, updating tools, or investigating load/render differences, read [versions and compatibility](references/versions.md).
 
 Turn the user's brief into static visual designs as editable compositions, rendered to PNG.

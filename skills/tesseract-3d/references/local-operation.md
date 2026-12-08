@@ -84,14 +84,17 @@ accumulate the same way. Keep useful history without repeating it:
   revisions.
 - Write routine checks to stable names in `.tesseract-work/checks/` and overwrite
   them on the next pass. Name a still for its revision only when it records a
-  decision or a before/after comparison you will show. Once a round's findings are
-  in the notes, delete that round's checks.
+  decision or a before/after comparison you will show.
 - Keep the current export and the exports the user reviewed. Delete superseded
   iteration exports; their checkpoints can render them again.
 - Delete frame dumps, lossless or decoded intermediates, and analysis caches once
   their results are recorded.
 - In long sessions, check the size of `.tesseract-work/` and `Versions/` with
   `du -sh` and retire superseded material before it reaches a few gigabytes.
+- Replaced media stays packaged. After the user approves the delivery,
+  `tsrct project prune --project project.tsrct --output .tesseract-work/pruned.tsrct`
+  writes a copy without unused assets. Run `tsrct project check` on it and ask the
+  user before it replaces the document.
 
 Never delete the user's original media, the current document and export, or a
 milestone the user approved.
@@ -144,9 +147,33 @@ tsrct project schema --document > .tesseract-work/document.schema.json
 The document contains one composition. Use groups for related parts; do not
 create extra compositions or base-video, caption, or audio tracks.
 
-Use IDs from `.tesseract-work/project.json`. Search the saved schemas for the
-relevant definition; never read them whole (the action schema is over 1 MB).
-Do not invent fields.
+Use IDs from `.tesseract-work/project.json`. Never read the saved schemas whole
+(the action schema is over 1 MB). To look up fields, name every action and
+definition you need in one call:
+
+```sh
+tsrct project schema createFxShapeLayer setFxAnimator
+```
+
+It prints one line per field with its type, required, default, range and
+description, then the definitions they reference; look those up the same way.
+Add `--document` for editable JSON definitions; `document` names the top-level
+object (its size, duration and background). Do not invent fields.
+
+A union (a field with several shapes, chosen by `type`) is not a definition of
+its own: `JBMeshEditOperation3D`, `JBMaterialGraphOperation3D` and the like
+are rejected. Look up the action or definition that holds the field instead;
+it lists every member, for example `tsrct project schema editFxScene3DMesh`
+prints `operation: JBMeshEditOperation3DTranslate | ... | JBMeshEditOperation3DSculpt`.
+Then name the member you need. `tsrct project schema --find TEXT` with the
+member's `type` value finds its name directly, including generated ones:
+`--find sculpt` lists `JBMeshEditOperation3DSculpt`, and `--find setNode`
+lists the material graph edit member, whose name ends in a generated
+`Variant` number. Repeat `--find` to require all terms, for example
+`tsrct project schema editFxScene3DMesh --find mesh --find bevel`, which prints
+both the named description and search hits. For Mesh3D, either
+`JBObject3DMesh3D` or `JBObject3DMesh3DModel` works in the action and editable
+document schemas.
 
 ## Edit loop
 
@@ -162,7 +189,8 @@ tsrct project commit --project project.tsrct --file .tesseract-work/editable.jso
 
 Preserve existing animation graphs and unknown fields when editing JSON. Commit
 validates the document and packaged asset references before atomically saving.
-Re-checkout after action batches so a stale JSON file cannot undo those changes.
+Before editing JSON again after action batches, check out again so a stale JSON
+file cannot undo those changes.
 Use the working examples in the references, adapting IDs, timing, and geometry
 to the inspected project.
 
@@ -179,6 +207,10 @@ tsrct filmstrip --project project.tsrct --start-ms 0 --duration-ms 3000 \
 # Only if text or layout changed:
 tsrct preview --project project.tsrct --time 1 --output .tesseract-work/checks/layout.png
 ```
+
+`project apply` prints `changes`: the added, edited and removed layers and
+Scene3D items with their IDs, windows and changed values. When `complete` is
+true, nothing else changed. Use it instead of inspecting the document again.
 
 `project apply` and `project commit` print a JSON result whose `warnings` array
 lists authoring mistakes that render without an error but not as intended, such

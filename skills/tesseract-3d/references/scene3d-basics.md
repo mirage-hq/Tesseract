@@ -23,8 +23,9 @@ Blender unit (one metre) is 100 pixels: a 1.8 m figure is 180 pixels tall.
 Lights are physical: point, spot
 and area lights author emitted `power` in watts; parallel lights author
 `irradiance` in W/m². Exposure is in stops: the scene's owned `view` (with its
-own item `id`) plus the active camera's `exposure`. An added light or mesh that
+own item `id`) plus the active camera's `exposure`. An added light that
 omits `castsShadows` casts no shadow; set it to `true` where shadows matter.
+Meshes, models and text cast and receive shadows unless set to `false`.
 Look up each property's range in the installed `project schema`; not every
 numeric field animates.
 
@@ -49,7 +50,10 @@ positions the first object among its existing siblings; later objects append
 under their own parents in fragment order. Invalid fragments publish nothing.
 
 `styleProperty` addresses use the owning Scene3D `layerId`, the particular control's
-`itemId`, and an exact `propertyName`.
+`itemId`, and an exact `propertyName`. Geometry controls (the
+[`GEOMETRY_CONTROLS3D`](scene3d-properties.md#geometry_controls3d) table, such as a box's `size` or a sphere's `radius`) belong to the mesh's Data, so
+their `itemId` is the Data `id`, not the Mesh3D object's; pose and transform
+controls use the object's `id`.
 
 Text Data `bevelSize` rounds glyph edges inward by default, as Cinema 4D does:
 the silhouette keeps the outline, the front and back caps shrink, and strokes
@@ -58,6 +62,38 @@ smoothness (1 is a flat chamfer). Set `"bevelOutside": true` to keep the caps
 and grow the walls outward instead; if any glyph's walls would touch, the whole
 text is clamped to the largest size that clears them. The size is limited to
 half `depth`.
+
+## Axes in textures and deformers
+
+Y points down, so "up" is negative Y in every record below. A wrong sign or end
+does not reject an edit; it renders a mirrored, clamped or inverted result.
+
+| Record | Convention |
+| --- | --- |
+| Texture image | V 0 is the image's top row. Outside 0–1, `clampToEdge` repeats the edge row or column, so a whole surface can take one color. |
+| Mapping `coordinates` | `object`: mesh-local pixels. `world`: composition pixels. `generated`: rest position over the rest bounds, 0 at the minimum and 1 at the maximum of each axis (0 is the top on Y). |
+| Mapping `transform` | Its inverse maps the coordinates before projection: subtract `position`, then divide by `scale` / 100. A negative scale mirrors that axis. |
+| `planar` projection | U = x, V = −y. |
+| `cylindrical` projection | U = atan2(x, z) / 2π + 0.5, V = −y, around the mapping origin. |
+| `spherical` projection | U as cylindrical; V = acos(−y / r) / π, 0 at the top (−Y) and 1 at the bottom. |
+| `box` projection | Uses the face's dominant normal axis; `side` is +1 when the normal points along +axis, otherwise −1. X faces: U = −side·z, V = −y. Y faces: U = x, V = side·z. Z faces: U = side·x, V = −y. `triplanar` blends the three by normal, raised to `sharpness`. |
+| Bend `lower`, `upper`, `pivot` | Fractions of the incoming extent along the spine axis, from its minimum. On a Y spine, 0 is the top and 1 the bottom: `pivot` 1 keeps the base fixed. |
+| Bend `angle`, `direction` | A positive angle with `direction` 0 curves toward the next axis in X→Y→Z→X order; `direction` 90 curves toward the remaining axis. On a Y spine: 0 → +Z, 90 → +X. |
+| Lattice `point_<i>_<j>_<k>` | Index 0 on each axis is the minimum of the incoming bounds. On Y, `j` 0 is the top row. |
+| Extrude `profile` | Local XY pixels with Y down; the profile is extruded symmetrically along Z. |
+
+With `generated` coordinates, a planar V runs from 0 to −1 and clamps to the
+image's top row. Mirror Y to map the image top to the rest top, for example
+to put horizontal bands on every side of a box that stay attached as the mesh
+deforms: give the texture
+`"mapping":{"coordinates":"generated","projection":{"type":"planar"},"transform":{"position":[0,0,0],"scale":[100,-100,100]}}`.
+
+Cylindrical and spherical projections wrap around the mapping origin. With
+`generated` coordinates that origin is the bounds' minimum corner, so center
+it. For cylindrical, center X and Z only and keep the Y mirror of the planar
+example: `"transform":{"position":[0.5,0,0.5],"scale":[100,-100,100]}`. For
+spherical, whose V is 0 at the top already, center all three axes:
+`"transform":{"position":[0.5,0.5,0.5],"scale":[100,100,100]}`.
 
 ## Create a scene and animate a mesh
 
@@ -69,7 +105,9 @@ Angle owns its projection and artistic aperture controls; Physical owns focal
 length, sensor dimensions and f-number. Animate controls on the camera's item ID.
 The layer renders through its active camera, which `setFxScene3DActiveCamera`
 selects. Without one (`activeCamera` is `null`), it frames the canvas and ignores
-its authored cameras, so camera edits change nothing.
+its authored cameras, so camera edits change nothing. Replacing or clearing an
+existing selection drops a camera selection, so that action needs
+`pruneStructure: true`; selecting the first camera does not.
 Replacing the lens retains compatible channels; incompatible animation losses
 require explicit `pruneAnimation` consent, otherwise the edit rejects atomically.
 
@@ -111,6 +149,39 @@ space of its `up` vector on creation or update. Omitting `upSpace` preserves an
 existing Aim's space; a new Aim defaults to world space. Supply it explicitly
 when the same payload must have the same up-vector interpretation on any Aim.
 
+## Animate with scripts
+
+Use keyframes for poses you place: they are the editable default, and a user
+retimes them by moving keys. Use a `jsScript` animator only for continuous
+secondary motion that a formula describes better than keys: a settle or
+overshoot after an arrival, sway, bobbing, or the wobble of a soft object.
+A script works on the same `styleProperty` targets as keyframes. The body
+reads `input.time.seconds` (the content clock) and returns a number for a
+scalar target, or an array of three numbers for a vector target such as
+`position`, `scale` or a lattice `point_<i>_<j>_<k>`.
+
+Scripts have costs. Each script runs every frame, and many scripts
+slow playback in the editor and the players. A user changes a script as code,
+not by moving keys. Keep scripts few and short.
+
+The script must be a pure function of time: compute each frame from
+`input.time`, and do not keep state between frames. A damped spring that
+settles at 1 is `1 - exp(-decay * t) * cos(2π * frequency * t)`, with `t`
+from the moment of the event. This pops the box above in at 0.3 s with an
+overshoot, and lets it settle:
+
+```json
+[
+  {"type":"setFxAnimator","compositionId":"main","target":{"type":"styleProperty","layerId":1,"itemId":5,"propertyName":"scale"},"animator":{"type":"jsScript","layerTimeJsCode":"const t = input.time.seconds - 0.3; const s = t < 0 ? 0 : 1 - Math.exp(-6 * t) * Math.cos(2 * Math.PI * 2 * t); return [100 * s, 100 * s, 100 * s];"},"dependencies":[],"layerRefBindings":[]}
+]
+```
+
+Raise `decay` for a stiffer settle and `frequency` for a faster one. An
+object scales about its origin: to keep a base on its support, scale a parent
+`Group3D` whose origin is at the contact point. Check the result with a
+filmstrip of consecutive frames after the event; the frames must differ and
+settle.
+
 ## Model constraints and node selectors
 
 Model constraints are authored with `addFxScene3DModelConstraint`, using the
@@ -124,6 +195,8 @@ A static model gets joints first with a `prepareScene3dModelRig` request to `tsr
 the [character recipe](scene3d-recipes.md#8-rig-a-static-character-and-place-its-hand-with-ik)
 rigs a body and keys an arm's IK onto its own chest joint, named by its key in
 the preparation output's `importManifest`.
+A character modeled as an editable Mesh3D is rigged with an `Armature3D` instead;
+see [Mesh3D rigging](scene3d-rigging.md).
 
 These numeric selectors are **zero-based glTF node indices in the model asset**,
 not the IDs in the object's `nodes` overrides, nor positions in a skin's `joints`
@@ -167,16 +240,46 @@ document. Most rejections in practice come from these rules:
   follow. Text Data regions are exactly `front`, `back`, `side`. The object's
   `regionSlots` map every declared region exactly once; `"packing":"whole"`
   needs every region bound to the same slot, otherwise use `"regions"`.
+  Packing covers only the mesh's own regions: a Boolean with
+  `"materialMode":"transfer"` draws its operand's materials with either.
+  `applyFxScene3DMeshModifiers` turns those transferred slots into regions of
+  the mesh (`boolean_<modifier id>_<operand region>`) bound to new slots with
+  the operand's materials (inline ones copied), and switches `whole` packing
+  to `regions` where it would otherwise bind two materials.
 - Actions apply in order, so an object can reference only objects that an
   earlier action or the same fragment adds (an aim, follow or path target, a
   scatter target). Within one fragment, list a modifier's operand (a
   shrinkwrap, boolean or data-transfer target) before the mesh that uses it.
-- Look up a definition instead of guessing its fields. Search the saved schema;
-  never read it whole. After
-  `tsrct project schema > .tesseract-work/project-action.schema.json`, print
-  `json.load(open(".tesseract-work/project-action.schema.json"))["$defs"]["JBSetFxScene3DTiltShiftAction"]`
-  (or any `JB…` name that an error or another definition references) with
-  Python. Its top-level `discriminator.mapping` lists every action type.
+- Look up a definition instead of guessing its fields:
+  `tsrct project schema setFxScene3DTiltShift JBFollowPath3D` prints both and
+  accepts any `JB…` name that an error or another definition references.
+  A union such as `JBMeshEditOperation3D` is not a definition: look up the
+  action that holds it, which lists the members, or find a member by its
+  `type` value with `tsrct project schema --find sculpt` (see
+  [local operation](local-operation.md)).
+- `editFxScene3DMaterialGraph` edits one material: its `itemId` is the
+  material's ID (a slot's `binding.id`), not the mesh's. Graph nodes own
+  composition-wide item identities like items, materials and controls, and
+  node fields such as `a`, `b`, `value` and `mask` hold node IDs, never
+  numbers: put a value in a `constant` node. A node ID already used
+  anywhere in the composition is rejected (`item_id already exists`, or
+  `Scene3D identity N is owned more than once`). Inspect the project and give
+  graph nodes their own unused range, for example 2000 and up.
+- Graph sockets have exact types, `scalar`, `color`, `vector2`, `vector3` and
+  typed normals, and nothing converts implicitly. The error names the node
+  whose operands disagree and each operand's node and type
+  (`a is node 8 (color), b is node 7 (scalar)`):
+
+  | Error | Cause | Fix |
+  | --- | --- | --- |
+  | `binary socket type mismatch` (also for `step`, `subtract`, `divide`, `power`), `smooth step ...`, `map range ...`, `mix socket type mismatch`, `clamp socket type mismatch` | operands of different types, such as a `colorRamp` (a Color) times a Scalar mask, `curvature` (a Vector2) used as a Scalar, or a Vector3 `position` plus a Scalar | Make both the same type: `{"type":"channel","value":N,"channel":0}` takes one component as a Scalar (`colorRamp` channel 0 for a grey ramp; `curvature` channel 0 is convex, 1 concave); `{"type":"splat","value":N,"target":"color"}` widens a Scalar to `color`, `vector2` or `vector3`. A `mix` mask is always a Scalar. |
+  | `normal arithmetic` (`... requires an explicit normal operation`), `absolute value of a normal ...` | arithmetic on a typed normal | Combine normals with `normalCombine`; build one from a Vector3 with `normalFromVector`. |
+  | `splat cannot implicitly construct a normal` | `splat` with a normal `target` | Splat to `vector3`, then `normalFromVector`. |
+  | `splat value must be Scalar`, `color ramp value must be Scalar` | a Color or vector into `splat` or `colorRamp` | Take a `channel` first. |
+  | `texture vector must be Vector2 or Vector3`, `texture controls must be Scalar` | a Color as a texture's coordinates, or a non-Scalar `scale` or `detail` | Use `uv`, `position` or `generatedCoordinates` as the vector and Scalar `constant` nodes as controls. |
+  | `missing local input node` | a literal number in an operand or control field | Put the value in a `constant` node and reference its ID. |
+  | `missing or incorrectly typed surface output` | a material input connected to a node of another type (a Vector3 into `baseColor`), or to a node that does not exist | Colour inputs (`baseColor`, `emissiveColor`, `specularColor`, ...) take a Color, the others a Scalar, and `normal` a typed normal; convert first. |
+  | `surface input BaseColor does not support this texture interpretation or selection` | a `data` texture into a colour input | Use `interpretation` `color` for colour inputs; data maps go to scalar inputs. |
 
 [Scene3D properties](scene3d-properties.md) lists every `propertyName` each kind
 of scene item accepts, including the ones that exist only while a control such
@@ -196,9 +299,9 @@ they are a slot prefix plus a suffix row (`Offset`) or a pattern, all explained
 in the file's last section.
 
 `subsurfaceColor` replaces `baseColor` in the subsurface share rather than
-tinting it (OpenPBR). Leave it unset to scatter with the base color. The
-packaged CLI's action schema does not expose `setFxScene3DMaterialInput`;
-inspect its material-edit actions before changing an existing input.
+tinting it (OpenPBR). Leave it unset to scatter with the base color. Change an
+existing input with `setFxScene3DMaterialInput`, which replaces that input's
+source; `tsrct project schema` shows its fields.
 
 `setFxPropertyValue` also edits 2D layer, effect and style targets.
 
@@ -232,8 +335,8 @@ Physical lens first with `updateFxScene3DCameraControls`, as above; the
 action's own `physicalLens` conversion needs a precomputed consent plan that
 the CLI cannot produce. To focus on an object instead of a distance, use
 `"focus":{"type":"target","itemId":5,"fallbackDistanceM":30}`; the target
-must be an existing object of the same scene. The apply report lists the
-action as applied; read the resulting `focusPlaneTilt`, `focusDistance`,
+must be an existing object of the same scene. Read the resulting
+`focusPlaneTilt`, `focusDistance`,
 `fNumber` and `lensShift` from `project inspect` and judge the sharp region in
 a preview.
 
@@ -258,8 +361,9 @@ cannot produce, so first clear the camera's `fNumber` animator with
 The action resets blades/rotation/ratio to a circular pupil and rejects other
 affected camera animation, including disabled tracks. Follow up with ordinary
 `focusPlaneTilt`, `focusDistance` or `lensShift` keyframes when needed.
-No recipe or live depth-width lock is stored. Export retains its existing
-aperture integration and Playback retains its approximation.
+The action stores only the resulting camera values, so a later edit does not
+keep the requested depth. Exports integrate the blur over the aperture;
+playback approximates it.
 
 ## Structural edits
 
@@ -279,9 +383,13 @@ necessarily made unique merely by duplicating geometry.
 groups at content time `time` (default 0); copy 0 keeps the original IDs, for
 example `{"type":"realizeFxScene3DArray","compositionId":"main","layerId":1,"itemId":8}`.
 It needs `pruneAnimation` only when it would drop animation (animated counts or
-seeds, or animation of an inline material the array's per-copy paint replaces);
-other animated array controls reject. It cannot read Text3D or Model3D surfaces
-yet, so a scatter onto one, or paint on Model3D copies, rejects.
+seeds, or animation of an inline material the array's per-copy paint replaces).
+It refuses some arrays, and its error says why: for example, other animated
+array controls reject, and since it cannot read Text3D or Model3D surfaces, a
+scatter onto one, or paint on Model3D copies, rejects. A model bake refuses a
+model item whose array copies pose differently
+(`[model_bake_array_copies_differ]`, naming each array); realize those arrays,
+then bake each copy's model item.
 
 Actions with an explicit `consent` field take `{"type":"reject"}`, an exact
 `{"type":"plan","digest":...}`, or `{"type":"losses","pruneAnimation":...,"pruneStructure":...}`
@@ -434,17 +542,38 @@ Choose the path tracer for explicit path-traced requests. Prefer it for realism,
 photorealistic product imagery, bounced lighting, glass refraction and metal
 reflections. Use raster for stylized graphics and fast layout or motion checks.
 
-Use `--samples 16` with denoising for previews and drafts.
-For final review and delivery, try the default 128 with denoising (omit
-`--samples`). Before the full export, check the final-settings previews and
-any short export (below) at full size for noise, and consecutive frames for
-shimmer (flicker in areas that should be still). If either is visible, raise
-`--samples`; halving noise takes four times the samples. Render time grows
-about in proportion to the samples, so tell the user the new expected time.
+Use `--samples 16` with denoising for drafts and the default 32 for delivery.
+Check noise at full size. Judge shimmer on a short export at final settings:
+previews and filmstrips denoise each frame alone. If noise or shimmer remains,
+raise `--samples`; halving noise takes four times the samples and about four
+times the render time.
 
-Keep other settings at their defaults unless a specific scene requirement
-justifies a change. `tsrct preview --help` lists all path-tracer controls and
-their defaults, including bounce limits and `--no-denoise`.
+Keep the default `--temporal-frames 3` when it fits. Use 2 or 1 to save GPU
+memory. If a shot shimmers at radius 1 or 2, compare the same short export
+with `--temporal-frames 0` (each frame denoised alone). On some slow pans,
+radius 1 or 2 gives cleaner stills but more shimmer in motion than radius 0.
+Use 0 if a `temporal work` buffer still exceeds the device limit. For a
+`temporal frame` buffer limit, use 0 directly: switching from radius 3 to
+radius 1 or 2 keeps fewer frame buffers but does not shrink each one.
+
+`--caustics` adds the light that glass, water or polished metal focuses onto
+nearby surfaces (spot under a glass ball, pool floor, cardioid in a ring).
+Enable it when the brief asks for that level of realism: hyperreal or
+cinematic product shots, drinks, jewelry, water, or caustics by name, and
+caustics would be visible in the frame. Leave it off for drafts, stylized
+looks and scenes where no focused light would show. It adds a photon pass to
+each frame, so tell the user when it raises the expected time.
+
+- No caustic? The light must cast shadows (lights omit them by default);
+  the caster must cast shadows, be solid glass (not thin-walled, not a slab)
+  or metal at most 0.3 rough; the receiver must receive shadows; the
+  renderer must be `path-tracer`.
+- Grainy caustic: raise `--caustic-photons` (default 1M; try 4M).
+- Dispersive glass (rainbow speckle) or moving glass/lights (shimmer): needs
+  far more photons (100M+); noise halves per 4x photons. Tell the user the
+  expected time.
+- `--caustic-blur` >1 is smoother and softer, <1 sharper and noisier.
+  `--caustic-strength` only grades brightness.
 
 Verify representative times with the intended final renderer and settings;
 a raster/path-tracer comparison is not required. Preview uses the document's
@@ -485,10 +614,16 @@ The path tracer renders like `raster`, except:
 - subsurface scattering is a random walk: light crosses thin objects, and base
   color maps stay sharp where raster blurs them;
 - glass shadows take the glass's base color and Fresnel;
-- there are no caustics: point, spot and sun lights without a size shadow
-  through rough glass and refracting solids by the light that passes straight
-  through, and a prism does not throw a rainbow onto a wall; area lights and
-  lights with a radius or disk reach through glass only along refracted paths;
+- without `--caustics` there are no caustics: point, spot and sun lights
+  without a size shadow through rough glass and refracting solids by the
+  light that passes straight through, and a prism does not throw a rainbow
+  onto a wall; area lights and lights with a radius or disk reach through
+  glass only along refracted paths. With `--caustics`, glass (not
+  thin-walled, not a slab) and metals at most 0.3 rough that cast shadows
+  focus every light into caustics by caustic photons (slightly blurred).
+  The photons are divided among the samples, so raise `--caustic-photons`
+  by the same factor as `--samples`; more samples alone make caustics
+  grainier. Fog takes no caustics; raster ignores the flag;
 - a smooth slab shifts what is behind it along the refracted direction and,
   when dispersive, shows rainbow fringes; a rough slab does not shift it;
 - a blended caster shadows with its alpha, so a zero-opacity caster casts none;
@@ -506,12 +641,50 @@ texture) when refraction of it matters.
 In the delivery, say which renders used `--renderer path-tracer` and with
 which flags, and name any of these differences that affect the scene.
 
+## Light reflective materials
+
+Metal and glossy surfaces show what they reflect. Under a world of one flat
+color they reflect one tone: a smooth metal then reads as glass, and a rough
+metal as gray plastic. Give them something to reflect:
+
+- An HDR image world (see [HDRI background and illumination](scene3d-recipes.md#9-hdri-background-and-illumination))
+  gives the most natural reflections when the user supplies one.
+- Without one, add emissive cards (planes with `emissiveColor` and
+  `emissiveStrength`) or area lights outside the frame, as a studio uses
+  softboxes. They also light the scene in the path tracer.
+
+A curved surface reflects many directions and picks up a card easily. A flat
+face, such as a blade or a tray, reflects only the mirror direction of the
+camera ray: place a card on that line, or turn the face slightly toward one.
+Check the reflection with the path tracer at the final camera angle.
+
+## Soften hard shadows
+
+A light without a size casts sharp shadows: a `parallel` light with
+`angularDiameter` 0 (the default), or a `point` or `spot` light with
+`sourceRadius` 0. A sharp wedge of shadow from a nose, a brow or a ledge,
+especially under a light low over the horizon, is a correct shadow, not a
+render artifact: do not turn `castsShadows` off to remove it. Soften it as a
+lighting artist would:
+
+- Give the light a size. `angularDiameter` 0.5 is the real sun; 5 to 15
+  degrees is a soft studio key, for example
+  `{"type":"updateFxScene3DLight","compositionId":"main","layerId":1,"itemId":4,"changes":{"emitter":{"type":"parallel","irradiance":3,"angularDiameter":10}}}`.
+  Give a point or spot light a `sourceRadius`, or use an area light.
+- Raise a grazing key light, or add a fill light from the shadow side.
+
+In the path tracer such a shadow stays sharp where it touches the caster and
+blurs with distance from it. Raster draws parallel, point and spot shadows
+hard whatever the light's size (only area lights get soft raster shadows), so
+judge shadow softness with `--renderer path-tracer`.
+
 ## Review and current limits
 
 Inspect the actual preview, not merely command success. In the example verify a
 centered blue box, visible lit faces and changing Y rotation across the filmstrip.
-Check canvas placement, clipping, shadows, texture availability and temporal
-continuity. Sparse filmstrips do not prove playback smoothness or platform parity.
+Check canvas placement, clipping, shadows (see
+[soften hard shadows](#soften-hard-shadows) before disabling one), texture
+availability and temporal continuity. Sparse filmstrips do not prove playback smoothness or platform parity.
 
 `project inspect` prints the stored document JSON. Evaluated positions come from
 `tsrct evaluate` (below). Resource preparation (model replacement, rigging, clip
@@ -574,12 +747,22 @@ without writing anything. Each `meshEdits` entry's `normals` says how the faces
 around the moved vertices turned, in degrees: a dab that leaves
 `sharpestEdge.after` far above `before` made a spike or crease (smooth at its
 `point`), and `flippedFaces` lists faces folded over. A corrective shape key
-reports no `normals`.
+reports no `normals`. An edit that adds or removes vertices or faces reports
+`topology` (the vertex and face counts `before` and `after`) instead of moved
+vertices. Every entry reports `storedBytes`: the mesh record's size in the
+project `before` the edit and the size it would reach `after`. An edit with a
+`select` (an edge loop, ring, linked region and so on; see
+[Scene3D for Blender users](scene3d-blender.md)) also reports `select`, what it
+resolved to: its `mode`, `vertexRanges`, `edges` and `faceRanges`. A
+corrective shape key's `from` reports the selection on the mesh in its `pose`,
+where the edit selects.
 
 ### Judge a mesh's shape in clay
 
 While modeling or sculpting a Mesh3D, judge its form from clay views instead of
-authoring review cameras. This writes one PNG of labeled square tiles: mesh 5
+authoring review cameras. To sculpt a head or a face, start from
+[recipe 24](scene3d-recipes.md#24-sculpt-a-stylized-head-from-a-blockout), which
+checks each batch this way. This writes one PNG of labeled square tiles: mesh 5
 of Scene3D layer 1 at 1 s, alone, in one neutral gray, from orthographic front,
 side, top and three-quarter views that share one scale:
 
@@ -594,7 +777,182 @@ Numpad 1), `side` along -X (Blender Right, Numpad 3), `top` down along +Y
 side and top. `--views top,front` picks and orders tiles. The item keeps its
 modifiers, shape keys and animation at `--time`; its materials and vertex colors,
 the other items, cameras, lights and layer effects are ignored, so the result
-shows shape only.
+shows shape only. The named item shows even when it is hidden (itself, its
+group or its visibility keys): to look at a hidden high-poly sculpt or a
+Boolean cutter, name it in `--clay` instead of unhiding it.
 It accepts Mesh3D items of a top-level Scene3D layer and rejects any other
 target. Compare silhouettes across tiles and across edits, then check the real
 camera with an ordinary preview.
+
+### Inspect a surface: normals, occlusion, UVs, material inputs and textures
+
+The clay views can show something else on the item's surface with `--surface`,
+always with fixed render settings so the same document gives the same image:
+
+```sh
+tsrct preview --project scene.tsrct --time 1 --output .tesseract-work/normals.png \
+  --clay scene3d:main:1/5 --surface normals
+```
+
+- `normals`: the shading normal after normal and height maps, as Blender's
+  world-space normal colors (red +X, green Blender +Y, blue up). Shading
+  seams, flipped faces and a wrong normal map show as color jumps.
+- `ao`: ambient occlusion of the item alone under an even white sky (gray
+  level = occlusion, white = open), path traced.
+- `uv-checker`: an 8 x 8 checker on UV0 (red grows with U, green with V):
+  stretched or squashed cells show distortion, broken rows show seams, and
+  reversed color ramps show mirrored islands.
+- `input:<name>`: one material input as the renderer evaluates it, unlit:
+  `input:baseColor`, `input:roughness`, `input:metallic`, `input:normal`
+  (flat is `128,128,255`), `input:occlusion`, `input:coverage` (the alpha
+  mask), and `emissiveColor`, `specular`, `specularColor`, `transmission`,
+  `ior`, `normalScale` and `occlusionStrength`. Data inputs show as gray level =
+  value. Each face shows its own material: the walls of a Boolean cut with the
+  default `materialMode: side` use the mesh's side material, so in a mesh with
+  one material they show only where the value differs (use `transfer` to give
+  them the cutter's).
+- `texture:<assetId>`: one image asset of the project on UV0, unlit, shown as
+  the file's own pixels, for a map that is not wired into a material yet (a
+  Mesh3D only).
+
+Renderer flags are rejected with every surface but `clay`.
+
+### See a mesh's edges
+
+`--wireframe` draws the polygon edges of every Mesh3D over a preview frame, the
+clay views or each filmstrip cell, hidden edges left out. It has two forms, as
+Blender's viewport does:
+
+- `--wireframe` (or `--wireframe=cage`) is the Edit Mode cage: the polygons you
+  edit, plain edges black, UV seams red, sharp edges cyan and creased edges
+  magenta. A primitive shows the polygons Make Editable would give it; under a
+  subdivide, mirror or other topology modifier the edges are the cage the
+  modifier starts from. Use it for seams, marks and the indices you edit.
+- `--wireframe=evaluated` is the Object Mode wireframe: the polygons the whole
+  modifier stack draws, all black, so bevel segments, Boolean cuts and
+  mirrored halves show. A face a Boolean cuts a hole through shows its outline
+  and the hole; applying the modifiers splits it into smaller faces. After a subdivision surface, simple
+  subdivide or multires it draws only the subdivided edges of the polygons
+  that went in, as Blender's default Optimal Display does. Use it to show the
+  final topology, for example in a deliverable wireframe of a modifier stack.
+  Meshes with a cloth modifier have no evaluated wireframe because they render
+  from the baked cache. Use bare `--wireframe` to see their cage instead (the
+  authored polygons at rest, not the draped cloth).
+
+```sh
+tsrct preview --project scene.tsrct --time 1 --output .tesseract-work/wire.png \
+  --clay scene3d:main:1/5 --wireframe
+tsrct preview --project scene.tsrct --time 1 --output .tesseract-work/result-wire.png \
+  --clay scene3d:main:1/5 --wireframe=evaluated
+```
+
+Write the value with `=`: `--wireframe evaluated` is rejected.
+
+Model3D and Text3D items get no wireframe in either form, and neither does a
+cloth mesh with `=evaluated`. The command names each such item it draws: a
+`warning: … [wireframe_item_not_drawn]` line on stderr, and the same text in
+the `warnings` array of its stdout JSON (empty when every drawn item got
+edges). If nothing at all got edges, for example `--clay` on a Model3D, the
+command fails with `--wireframe drew no edges: …` and writes no image. To see a
+Model3D's topology, Make Editable its parts first and show the new Mesh3D items.
+
+Use a `prepareScene3dModelPart` request to `tsrct project prepare` (not an
+apply action):
+
+```sh
+printf '%s\n' '{"type":"prepareScene3dModelPart","compositionId":"main","layerId":1,"itemId":40,"nodeName":"Part"}' > part.json
+tsrct project prepare --project scene.tsrct --request part.json --output-dir part
+tsrct project apply --project scene.tsrct --actions part/actions.json --assets part/assets.json --output scene.tsrct
+```
+
+Use `nodeIndex` instead of `nodeName` if the node has no unique name. Optional
+fields are `primitives` (default: all), `newItemId`, `name`, `imageAssetPrefix`,
+`imageAssets` (image index to an existing asset ID), and `frameRate` (default 30,
+for skinned pose baking). Apply the prepared `actions.json` and `assets.json`
+together with `tsrct project apply`. The original Model3D remains visible;
+hide it if the new meshes replace it.
+
+### Check a mesh's UV layout
+
+After unwrapping or packing a Mesh3D, look at its UVs instead of reading only
+the island numbers. This writes a 1024 px PNG of the 0-1 UV square of mesh 5's
+polygons (the ones `scene3d.topology` describes; a primitive as Make Editable
+would convert it):
+
+```sh
+tsrct preview --project scene.tsrct --output .tesseract-work/uv.png \
+  --uv-layout scene3d:main:1/5
+```
+
+`--time` is optional here: the layout is the stored mesh's, the same at every
+time, so a `--time` kept from a clay or frame preview is accepted and changes
+nothing.
+
+U runs right and V down, as the texture lies. Each face is colored by how much
+the map stretches it, as Blender's UV editor Display Stretch: blue keeps the
+face's shape, then green, yellow and red as the stretch grows (gray where its
+island has a face, or one of a face's triangles, collapsed to no UV area). `--uv-stretch angle` (the default)
+shows how much the angles shear; `--uv-stretch area` how far a face's texel
+density is from the rest of its island. Island outlines are white, the other
+polygon edges thin and dark, and area that two or more faces cover is striped
+magenta. Each island is labelled with its index in the
+`scene3d.topology` report. `--uv-set uv1` draws the second set. Stdout reports
+`overlappingPixels` and the `islands` with the report's fields (bounds,
+`stretch`, `angleDistortion`, `areaDistortion`, `flippedFaces`,
+`collapsedFaces`, `degenerateFaces` (faces with no area in 3D, absent when
+none), `overlapsItself`, `overlapsOtherIslands`, `outOfBounds`).
+UVs outside the 0-1 square are not drawn; `outOfBounds` lists those islands.
+
+### Recipes: retopology, UV and bake checks
+
+Retopology check, after remeshing, decimating or editing topology:
+
+1. `tsrct preview --clay ITEM --wireframe` (front, side, top and
+   three-quarter): look for even quads following the form, poles away from
+   bends, no long thin triangles, and loops around eyes, mouths and joints
+   (`retopologize` does not make those rings; draw them with
+   [manual retopology](scene3d-manual-retopology.md); cut openings such as
+   eyes and a mouth first and set `preserveBoundary`, as
+   [recipe 24's low-poly step](scene3d-recipes.md#low-poly-copy-with-eye-and-mouth-openings)
+   does for a head).
+2. `--surface normals --wireframe`: color jumps inside a face or across an
+   edge that is not marked sharp are flipped faces or broken shading.
+3. `tsrct evaluate --project scene.tsrct --report scene3d.topology` for the
+   counts the image does not show (non-manifold edges, n-gons, poles, loose
+   parts); `--report scene3d.mesh` lists folds through the surface
+   (`surfaceIntersections`). Both are reports: `--checks` accepts only the
+   checks `tsrct evaluate --list` names under `checks`.
+
+UV check, after unwrapping, marking seams or packing:
+
+1. `--clay ITEM --wireframe --surface uv-checker`: red seam edges where cuts
+   are meant to be, checker cells square and the same size everywhere, no
+   reversed color ramps (a mirrored island).
+2. `tsrct preview --uv-layout ITEM`: blue faces, no magenta overlap stripes
+   unless islands are meant to share texels, nothing missing from the 0-1
+   square (`outOfBounds`); `--uv-stretch area` for even texel density.
+
+Bake check, after baking a map into an image asset:
+
+1. `--clay ITEM --surface texture:<assetId>`: the map lands on the surface
+   without seams showing, smears or black gutters at island borders.
+2. Compare it with what it baked: `--surface ao` for an occlusion map,
+   `--surface normals` for a normal map's intent, or
+   `--surface input:<name>` for the material input it replaces.
+3. Once the map is wired into the material, `--surface input:<name>` (for
+   example `input:normal` or `input:occlusion`) shows the value the renderer
+   reads from it.
+
+## Positional sound for scene objects
+
+Put a `binaural` effect last in the source's effects chain; see
+[spatial audio for headphones](sound-design.md#spatial-audio-for-headphones).
+Key the effect on the source's Audio layer or clip at the object's keyframe
+times. Use milliseconds on the source's own clock, or ticks for a track or
+tempo-following clip. At each key, subtract the listener's position from the
+object's position, express that vector in camera axes (X right, Y down, Z
+ahead), and divide by `pixelsPerMeter`. From the resulting `(x, y, z)`, set
+azimuth to `atan2(x, z)` and elevation to `atan2(−y, √(x² + z²))`, both in
+degrees. Set distance to `√(x² + y² + z²)` metres. Unwrap azimuth across
+±180° for continuous turns. With Doppler enabled, time the closest pass to
+the picture: that is where sound and picture meet.

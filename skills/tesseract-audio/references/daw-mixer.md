@@ -2,10 +2,9 @@
 
 These actions set the channel strip of the master and of every track, audio
 layer, audio clip and video layer: gain, trim, pan, mute, solo, channel
-mapping and an ordered chain of audio effects, which ready-made presets can
-fill. Read [daw/tracks](daw-tracks.md) for tracks and clips, and
-[daw/automation](daw-automation.md) to change these controls over
-time.
+mapping, an ordered chain of audio effects, which ready-made presets can
+fill, and sends to return tracks. Read [DAW tracks](daw-tracks.md) for tracks and clips,
+and [DAW automation](daw-automation.md) to change these controls over time.
 
 ## Owners
 
@@ -26,11 +25,11 @@ a track's, audio layer's, audio clip's or video layer's. Both take a finite,
 non-negative linear gain: `1.0` is unity, `0.5` about -6 dB, `0` silent.
 
 ```json
-{"type": "setFxMasterVolume", "compositionId": "song", "volume": 0.8}
+{"type": "setFxMasterVolume", "compositionId": "main", "volume": 0.8}
 ```
 
 ```json
-{"type": "animatorSetLayerVolume", "compositionId": "song", "layerId": 20,
+{"type": "animatorSetLayerVolume", "compositionId": "main", "layerId": 20,
  "volume": 0.7}
 ```
 
@@ -63,18 +62,18 @@ this metadata does not change the accepted wire values or their defaults.
   channel on both sides), `swap`, or `mono` (the mean of both).
 
 ```json
-{"type": "updateFxMixerChannel", "compositionId": "song", "layerId": 20,
+{"type": "updateFxMixerChannel", "compositionId": "main", "layerId": 20,
  "values": {"pan": -0.3, "channels": "mono"}}
 ```
 
-Volume keys (`daw/automation`) replace an owner's static `volume`, so
+Volume keys ([DAW automation](daw-automation.md)) replace an owner's static `volume`, so
 changing that value (`animatorSetLayerVolume`, `setFxMasterVolume`) changes
 nothing while its volume is automated. To balance such an owner, set its
 `trimDb` and leave its keys alone: the level moves by exactly the trim and
 the automation keeps its shape.
 
 ```json
-{"type": "updateFxMixerChannel", "compositionId": "song", "layerId": 20,
+{"type": "updateFxMixerChannel", "compositionId": "main", "layerId": 20,
  "values": {"trimDb": -4.5}}
 ```
 
@@ -98,13 +97,13 @@ effects.
   its id, position and `enabled`.
 
 ```json
-{"type": "addFxMixerEffect", "compositionId": "song", "layerId": 20,
+{"type": "addFxMixerEffect", "compositionId": "main", "layerId": 20,
  "effect": {"id": 900, "effect": {"type": "compressor", "thresholdDb": -20,
   "ratio": 3}}}
 ```
 
 ```json
-{"type": "updateFxMixerEffect", "compositionId": "song", "layerId": 20,
+{"type": "updateFxMixerEffect", "compositionId": "main", "layerId": 20,
  "effectId": 900, "effect": {"type": "compressor", "thresholdDb": -24,
   "ratio": 4, "attackMs": 5}}
 ```
@@ -209,7 +208,7 @@ noise as it arrives. It adds 1799 frames (37.5 ms) of latency.
 
 A synced delay's `timeBeats` and `rightTimeBeats`, and a synced chorus's,
 flanger's or phaser's `cycleBeats`, follow the composition's tempo at tick
-0 (see `daw/midi`): `{"timeBeats": 0.5, "rightTimeBeats": 0.75, "sync":
+0 (see [DAW midi](daw-midi.md)): `{"timeBeats": 0.5, "rightTimeBeats": 0.75, "sync":
 true}` echoes an eighth note left and a dotted eighth right. `freeze` holds
 the reverb's tail, or the delay's repeats, at their level and keeps new
 input out of them.
@@ -226,14 +225,14 @@ the highs. A stereo input becomes two sources `widthDegrees` apart, centred
 on the azimuth; at 0 it is one. Put it last in the chain and leave the
 owner's `pan` at the centre: effects after it, and pan, would blur where it
 puts the sound. It adds 19 frames (0.4 ms) of latency. Automate the position
-to move a source (see `daw/automation`). `doppler` bends the pitch of a
+to move a source (see [DAW automation](daw-automation.md)). `doppler` bends the pitch of a
 source moving towards or away from the listener, as a passing car's: 1 as
 sound does, 0 (the default) not at all. The sound is on time when the
 source is at the nearest distance its automation reaches, and later the
 farther it is, by the time sound takes.
 
 ```json
-{"type": "addFxMixerEffect", "compositionId": "song", "layerId": 20,
+{"type": "addFxMixerEffect", "compositionId": "main", "layerId": 20,
  "effect": {"id": 902, "effect": {"type": "binaural", "azimuthDegrees": -30,
   "elevationDegrees": 10, "distanceMeters": 1.5}}}
 ```
@@ -266,7 +265,7 @@ effect's other parameters stay, and it keeps no link to the preset: read its
 `room` to see what the preset set, then edit it like any other parameter.
 
 ```json
-{"type": "applyFxMixerRoomPreset", "compositionId": "song", "layerId": 20,
+{"type": "applyFxMixerRoomPreset", "compositionId": "main", "layerId": 20,
  "effectId": 902, "presetId": "large-hall"}
 ```
 
@@ -308,12 +307,12 @@ to 600: a shorter release lets the music jump back up between words, a
 longer one holds it down across short pauses and brings it back slowly.
 
 ```json
-{"type": "createFxTrackLayer", "compositionId": "song", "layerId": 50,
+{"type": "createFxTrackLayer", "compositionId": "main", "layerId": 50,
  "name": "Music", "kind": "audio"}
 ```
 
 ```json
-{"type": "addFxMixerEffect", "compositionId": "song", "layerId": 50,
+{"type": "addFxMixerEffect", "compositionId": "main", "layerId": 50,
  "effect": {"id": 903, "effect": {"type": "compressor", "thresholdDb": -36,
   "ratio": 6, "attackMs": 10, "releaseMs": 400, "detection": "rms",
   "sidechain": {"layerId": 20}}}}
@@ -336,6 +335,70 @@ longer one holds it down across short pauses and brings it back slowly.
 - Put the ducker on the music's track rather than on a clip: a clip's
   effects start from rest when the clip starts, so a clip starting while
   the voice already speaks ducks only after the compressor's attack.
+
+## Sends and returns
+
+A return track is a bus fed only by sends: a track or source sends part of
+its audio to it, at a level, and the return's own controls process it into
+the master. Share one reverb or delay among several tracks, or process a
+copy of a track in parallel (a bass's distortion, an OTT bus) beside the
+untouched original, without duplicating the track.
+
+`createFxTrackLayer` with `"kind": "return"` adds a return track: it has no
+clips, and takes a `volume` and `mixer` like any track. Put its effects
+fully wet (a reverb's or delay's `mix` 1): the dry sound already reaches
+the master through its own owner.
+
+```json
+{"type": "createFxTrackLayer", "compositionId": "main", "layerId": 60,
+ "name": "Reverb", "kind": "return"}
+```
+
+```json
+{"type": "addFxMixerEffect", "compositionId": "main", "layerId": 60,
+ "effect": {"id": 904, "effect": {"type": "reverb", "decayMs": 2500,
+  "mix": 1}}}
+```
+
+A send is `{"id", "returnId", "levelDb", "preFader"}` in an owner's
+`mixer.sends`. `levelDb` is from -120 to 120 dB, 0 (unity) by default,
+and automatable as an item's `levelDb` (see [DAW automation](daw-automation.md)).
+After the fader (`preFader` false, the default), the send follows the
+owner's `trimDb`, `volume`, pan and mute: turning the owner down turns its
+reverb down too. Before the fader (`preFader` true), it takes the owner's
+audio right after its effects, so the reverb stays as the owner fades or
+mutes: a fade into reverb, or a reverb-only send.
+
+- `addFxMixerSend` adds `send` to the track, audio layer, audio clip or
+  video layer `layerId`. The caller chooses its `id`, an unused FX item id.
+- `updateFxMixerSend` sets its `levelDb`, its `preFader`, or both, in
+  `values`.
+- `removeFxMixerSend` removes the send `sendId`, with its level's
+  automation.
+
+```json
+{"type": "addFxMixerSend", "compositionId": "main", "layerId": 20,
+ "send": {"id": 960, "returnId": 60, "levelDb": -12}}
+```
+
+```json
+{"type": "updateFxMixerSend", "compositionId": "main", "layerId": 20,
+ "sendId": 960, "values": {"levelDb": -9, "preFader": true}}
+```
+
+- An owner sends to each return at most once. Only tracks, audio layers,
+  audio clips and video layers send: the master and return tracks don't.
+- Latency is compensated: a return with latency (a limiter, a distortion's
+  oversampling) delays the dry sound of the owners sending to it by as
+  much, so the two stay aligned.
+- Soloing a track keeps the returns it sends to audible, with only what
+  soloed owners send them, as Ableton's Solo in Place does. A return's own
+  `solo` is stored but ignored.
+- A compressor never hears its own output through a return. Keying it by a
+  return that its owner, or its owner's track, sends to closes a loop, as
+  can any chain of keys and sends; the edit that would close one, a key's
+  or a send's, is rejected with the reason (`SendInvalid`).
+- Deleting a return removes the sends to it, with their automation.
 
 ## EQ bands
 
@@ -362,7 +425,7 @@ ignore `dynamics`; omit it for a static band.
 - `updateFxMixerEqBand` replaces the band whose id is `band.id`.
 
 ```json
-{"type": "addFxMixerEffect", "compositionId": "song", "layerId": 20,
+{"type": "addFxMixerEffect", "compositionId": "main", "layerId": 20,
  "effect": {"id": 901, "effect": {"type": "eq", "bands": [
   {"id": 950, "shape": "lowCut", "frequencyHz": 80},
   {"id": 951, "shape": "bell", "frequencyHz": 3000, "gainDb": 2, "q": 1}]}},
@@ -370,13 +433,13 @@ ignore `dynamics`; omit it for a static band.
 ```
 
 ```json
-{"type": "updateFxMixerEqBand", "compositionId": "song", "layerId": 20,
+{"type": "updateFxMixerEqBand", "compositionId": "main", "layerId": 20,
  "effectId": 901, "band": {"id": 951, "shape": "bell", "frequencyHz": 2500,
   "gainDb": 3, "q": 1.4}}
 ```
 
 ```json
-{"type": "addFxMixerEqBand", "compositionId": "song", "layerId": 20,
+{"type": "addFxMixerEqBand", "compositionId": "main", "layerId": 20,
  "effectId": 901, "band": {"id": 952, "shape": "highShelf",
   "frequencyHz": 6000, "dynamics": {"thresholdDb": -28, "rangeDb": -8}}}
 ```
@@ -401,13 +464,13 @@ parameters take their defaults.
 | `ott` | OTT | Creative | Ableton's OTT: hard three-band compression, down above and up below, for the loud, bright, in-your-face sound of a dubstep bass; also for leads and drums. For less of it, lower all three bands' mix together, as OTT's Depth does. | `{"type": "multibandCompressor", "lowCrossoverHz": 88.3, "highCrossoverHz": 2500, "low": {"thresholdDb": -39, "ratio": 66.7, "attackMs": 47.8, "releaseMs": 282, "kneeDb": 6, "makeupDb": 15.5, "detection": "rms", "belowThresholdDb": -46, "belowRatio": 4.17}, "mid": {"thresholdDb": -35.4, "ratio": 66.7, "attackMs": 22.4, "releaseMs": 282, "kneeDb": 6, "makeupDb": 10.9, "detection": "rms", "belowThresholdDb": -47, "belowRatio": 4.17}, "high": {"thresholdDb": -40.7, "ratio": 1000, "attackMs": 13.5, "releaseMs": 132, "kneeDb": 6, "makeupDb": 15.5, "detection": "rms", "belowThresholdDb": -46, "belowRatio": 4.17}}` |
 
 ```json
-{"type": "addFxMixerPreset", "compositionId": "song",
+{"type": "addFxMixerPreset", "compositionId": "main",
  "presetId": "master-bus-glue"}
 ```
 
 ## Ids
 
-The caller chooses every new effect and band id, except the copies
+The caller chooses every new effect, band and send id, except the copies
 `addFxMixerPreset` makes. An add rejects an id the composition already uses,
 on any layer, the master or a visual effect, and one its record repeats. An
 effect update checks only the bands the effect did not already own.

@@ -1,6 +1,6 @@
 # DAW MIDI: clips, notes, instruments and tempo
 
-These actions write music: MIDI tracks and their instruments, MIDI clips, their notes and sustain pedal, and the composition's tempo and time signatures. Read [daw/tracks](daw-tracks.md) for tracks in general and [daw/mixer](daw-mixer.md) for gain, pan and effects.
+These actions write music: MIDI tracks and their instruments, MIDI clips, their notes and sustain pedal, and the composition's tempo and time signatures. Read [DAW tracks](daw-tracks.md) for tracks in general and [DAW mixer](daw-mixer.md) for gain, pan and effects.
 
 ## Ticks, tempo and bars
 
@@ -32,6 +32,9 @@ An oscillator instrument (`"type": "oscillator"`) is a subtractive synth with FM
   "feedback", "filterRoute"}`.
   `waveform` is `sine`, `triangle`, `saw`, `square` or `noise`; `level` is 0
   to 1; `unisonVoices` at least 1. Transpositions and detunes may be negative.
+  `noise` ignores pitch, and each of its unison voices plays its own noise
+  across the stereo field: two voices give unrelated noise in each ear, for
+  a wide wind, rain or air bed.
   An oscillator may play a `wavetable` instead of a `waveform` (exactly one
   of the two).
 - `wavetable`: `{"source", "position", "spectralMorph", "phaseWarp"}`, all
@@ -110,7 +113,7 @@ An oscillator instrument (`"type": "oscillator"`) is a subtractive synth with FM
   `always` glides to every note.
 
 ```json
-{"type": "createFxTrackLayer", "compositionId": "song", "layerId": 10,
+{"type": "createFxTrackLayer", "compositionId": "main", "layerId": 10,
  "name": "Bass", "kind": "midi",
  "instrument": {"type": "oscillator", "id": 500,
   "oscillators": [{"id": 501, "waveform": "saw", "level": 0.8, "octave": -1,
@@ -125,10 +128,10 @@ An oscillator instrument (`"type": "oscillator"`) is a subtractive synth with FM
 A dubstep growl on the Bass track: a silent sine an octave above its saw
 modulating it, the index and cutoff wobbling in eighth notes, and each note's
 envelope throwing both up as it starts (distortion and a multiband compressor
-on the track's mixer finish it, see `daw/mixer`):
+on the track's mixer finish it, see [DAW mixer](daw-mixer.md)):
 
 ```json
-{"type": "setFxMidiTrackInstrument", "compositionId": "song", "trackLayerId": 10,
+{"type": "setFxMidiTrackInstrument", "compositionId": "main", "trackLayerId": 10,
  "instrument": {"type": "oscillator", "id": 500,
   "oscillators": [
    {"id": 520, "waveform": "sine", "level": 0, "octave": 0, "semitone": 0,
@@ -158,10 +161,10 @@ on the track's mixer finish it, see `daw/mixer`):
 ```
 
 A wavetable growl on the Bass track, its position swept by automation
-(`wavetable.position`, see `daw/automation`):
+(`wavetable.position`, see [DAW automation](daw-automation.md)):
 
 ```json
-{"type": "setFxMidiTrackInstrument", "compositionId": "song", "trackLayerId": 10,
+{"type": "setFxMidiTrackInstrument", "compositionId": "main", "trackLayerId": 10,
  "instrument": {"type": "oscillator", "id": 500,
   "oscillators": [
    {"id": 501, "level": 0.7, "octave": -1, "semitone": 0, "detuneCents": 0,
@@ -177,11 +180,11 @@ A wavetable growl on the Bass track, its position swept by automation
 ```
 
 A talking bass instead: a driven saw through a low-pass into a formant filter,
-whose `vowel` the automation sweeps (see `daw/automation`), over a sine sub
+whose `vowel` the automation sweeps (see [DAW automation](daw-automation.md)), over a sine sub
 that feedback roughens, routed past both filters:
 
 ```json
-{"type": "setFxMidiTrackInstrument", "compositionId": "song", "trackLayerId": 10,
+{"type": "setFxMidiTrackInstrument", "compositionId": "main", "trackLayerId": 10,
  "instrument": {"type": "oscillator", "id": 500,
   "oscillators": [
    {"id": 501, "waveform": "saw", "level": 0.8, "octave": -1, "semitone": 0,
@@ -252,7 +255,7 @@ keyboard, give it one zone from `keyLow` 0 to `keyHigh` 127, with the
 `rootKey` and `tuneCents` that `tsrct sample-zone` measures.
 
 ```json
-{"type": "createFxTrackLayer", "compositionId": "song", "layerId": 30,
+{"type": "createFxTrackLayer", "compositionId": "main", "layerId": 30,
  "name": "Drums", "kind": "midi",
  "instrument": {"type": "sampler", "id": 700,
   "ampEnvelope": {"attackMs": 0, "decayMs": 0, "sustain": 1, "releaseMs": 50},
@@ -289,7 +292,7 @@ A pad's `voice` is a sample or a synth:
 A kick, a snare and closed and open hi-hats that choke each other:
 
 ```json
-{"type": "createFxTrackLayer", "compositionId": "song", "layerId": 40,
+{"type": "createFxTrackLayer", "compositionId": "main", "layerId": 40,
  "name": "Kit", "kind": "midi",
  "instrument": {"type": "drums", "id": 800, "pads": [
   {"id": 801, "key": 36, "pan": 0, "voice": {"type": "synth",
@@ -351,7 +354,7 @@ with no `type` and no `parent`; `items` is always written, even empty:
 ```
 
 ```json
-{"type": "createFxMidiItem", "compositionId": "song", "trackLayerId": 10,
+{"type": "createFxMidiItem", "compositionId": "main", "trackLayerId": 10,
  "layerId": 11, "name": "Bassline",
  "start": {"type": "barBeat", "bar": 1, "beat": 1},
  "end": {"type": "barBeat", "bar": 3, "beat": 1},
@@ -363,17 +366,17 @@ with no `type` and no `parent`; `items` is always written, even empty:
 ```
 
 ```json
-{"type": "retimeFxMidiItem", "compositionId": "song", "layerId": 11,
+{"type": "retimeFxMidiItem", "compositionId": "main", "layerId": 11,
  "operation": "move", "to": {"type": "barBeat", "bar": 5, "beat": 1}}
 ```
 
 ```json
-{"type": "splitFxMidiItem", "compositionId": "song", "layerId": 11,
+{"type": "splitFxMidiItem", "compositionId": "main", "layerId": 11,
  "newLayerId": 12, "at": {"type": "barBeat", "bar": 6, "beat": 1}}
 ```
 
 ```json
-{"type": "setFxMidiItemRate", "compositionId": "song", "layerId": 12,
+{"type": "setFxMidiItemRate", "compositionId": "main", "layerId": 12,
  "rate": 0.5}
 ```
 
@@ -420,7 +423,7 @@ written without `bend` has none, so restate a bent note's `bend` to keep
 it, or change only the bend with `setFxMidiNoteBend`.
 
 ```json
-{"type": "addFxMidiNotes", "compositionId": "song", "layerId": 11,
+{"type": "addFxMidiNotes", "compositionId": "main", "layerId": 11,
  "notes": [{"pitch": 48, "velocity": 80, "startTick": 2880, "lengthTicks": 480}]}
 ```
 
@@ -428,12 +431,12 @@ The clip starts at bar 5, 8 s at 120 BPM, so a note at 9.25 s lasting a
 quarter of a second is stored as content ticks 2400 to 2880:
 
 ```json
-{"type": "addFxMidiNotes", "compositionId": "song", "layerId": 11,
+{"type": "addFxMidiNotes", "compositionId": "main", "layerId": 11,
  "notes": [{"pitch": 50, "velocity": 90, "startMs": 9250, "lengthMs": 250}]}
 ```
 
 ```json
-{"type": "updateFxMidiNote", "compositionId": "song", "layerId": 11,
+{"type": "updateFxMidiNote", "compositionId": "main", "layerId": 11,
  "pitch": 43, "startTick": 1920,
  "note": {"pitch": 45, "velocity": 90, "startTick": 1920, "lengthTicks": 960}}
 ```
@@ -443,14 +446,14 @@ quarter of a second is stored as content ticks 2400 to 2880:
 over half a beat, then back down at the note's end:
 
 ```json
-{"type": "setFxMidiNoteBend", "compositionId": "song", "layerId": 11,
+{"type": "setFxMidiNoteBend", "compositionId": "main", "layerId": 11,
  "pitch": 45, "startTick": 1920,
  "bend": [{"tick": 0, "semitones": 0}, {"tick": 480, "semitones": 2},
   {"tick": 840, "semitones": 2}, {"tick": 960, "semitones": 0}]}
 ```
 
 ```json
-{"type": "removeFxMidiNotes", "compositionId": "song", "layerId": 11,
+{"type": "removeFxMidiNotes", "compositionId": "main", "layerId": 11,
  "notes": [{"pitch": 48, "startTick": 2880}]}
 ```
 
@@ -480,7 +483,7 @@ down, and its noises play as it goes down and comes up.
 The pedal down for a beat, then re-pedalled for three more:
 
 ```json
-{"type": "addFxMidiSustain", "compositionId": "song", "layerId": 11,
+{"type": "addFxMidiSustain", "compositionId": "main", "layerId": 11,
  "spans": [{"startTick": 0, "lengthTicks": 960},
   {"startTick": 960, "lengthTicks": 2880}]}
 ```
@@ -488,7 +491,7 @@ The pedal down for a beat, then re-pedalled for three more:
 Lifted over the last beat:
 
 ```json
-{"type": "removeFxMidiSustain", "compositionId": "song", "layerId": 11,
+{"type": "removeFxMidiSustain", "compositionId": "main", "layerId": 11,
  "spans": [{"startTick": 2880, "lengthTicks": 960}]}
 ```
 
@@ -514,7 +517,7 @@ pass `null` to clear it. It moves no note and changes no window. Other layers
 are rejected.
 
 ```json
-{"type": "setFxMidiClipLoop", "compositionId": "song", "layerId": 11,
+{"type": "setFxMidiClipLoop", "compositionId": "main", "layerId": 11,
  "loop": {"startTick": 0, "lengthTicks": 1920}}
 ```
 
@@ -528,7 +531,7 @@ strictly increasing ticks. `bpm` is positive; `numerator` at least 1;
 a bar line of the meter before it. Tempo changes are steps.
 
 ```json
-{"type": "setFxCompositionTempo", "compositionId": "song",
+{"type": "setFxCompositionTempo", "compositionId": "main",
  "tempos": [{"tick": 0, "bpm": 128}],
  "timeSignatures": [{"tick": 0, "numerator": 4, "denominator": 4}]}
 ```
@@ -550,5 +553,5 @@ gives every bus's tempo, with its `anchorMs` already in composition time.
 1. Set the tempo with `setFxCompositionTempo`.
 2. Create a MIDI track per part with `createFxTrackLayer`, each with its instrument.
 3. Add clips with `createFxMidiItem`, placing them by bar and beat and writing their notes. Loop a short pattern across a long clip with `setFxMidiClipLoop`. Pedal a piano part with `addFxMidiSustain`.
-4. Shape the mix with the `daw/mixer` actions: gain, pan and effects per track, and a limiter on the master.
-5. Move the mix and the instruments over time with the `daw/automation` actions: filter sweeps, pans, fades and effect bypasses.
+4. Shape the mix with the [DAW mixer](daw-mixer.md) actions: gain, pan and effects per track, and a limiter on the master.
+5. Move the mix and the instruments over time with the [DAW automation](daw-automation.md) actions: filter sweeps, pans, fades and effect bypasses.
